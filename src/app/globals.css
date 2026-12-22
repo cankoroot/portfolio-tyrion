@@ -1,0 +1,153 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme inline {
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --color-carbon: #0a0b0c;
+  --color-chassis: #121316;
+  --color-surface: #181a1f;
+  --color-bone: #f0ede6;
+  --color-steel: #8a8984;
+  --color-signal: #ff4d00;
+}
+
+:root {
+  --bg-carbon: #0a0b0c;
+  --bg-chassis: #121316;
+  --bg-surface: #181a1f;
+  --ink-bone: #f0ede6;
+  --ink-steel: #8a8984;
+  --accent-signal: #ff4d00;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background-color: #0a0b0c;
+    color: #f0ede6;
+  }
+
+  body {
+    background-color: #0a0b0c;
+    color: #f0ede6;
+    min-height: 100vh;
+  }
+
+  ::selection {
+    background-color: #ff4d00;
+    color: #0a0b0c;
+  }
+
+  :focus-visible {
+    outline: 1.5px solid #ff4d00;
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgba(240, 237, 230, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(240, 237, 230, 0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.carbon-grain {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  opacity: 0.022;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a0b0c;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #32343a;
+  border-radius: 0px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #ff4d00;
+}
+
+/* Sharp industrial editorial prose & Shiki styling */
+.editorial-prose pre.shiki {
+  margin: 0;
+  padding: 1.15rem 1.25rem;
+  overflow-x: auto;
+  background-color: #0e1013 !important;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.65;
+  border-radius: 0px;
+  border: 0;
+}
+
+.editorial-prose pre.shiki code {
+  display: block;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.editorial-prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  color: #ff4d00;
+  background-color: #121316;
+  border: 1px solid rgba(240, 237, 230, 0.12);
+  padding: 0.1rem 0.36rem;
+  border-radius: 0px;
+}
+
+.editorial-prose :not(pre) > code::before,
+.editorial-prose :not(pre) > code::after {
+  content: none;
+}
+
+.editorial-prose h2,
+.editorial-prose h3 {
+  font-family: var(--font-display);
+  scroll-margin-top: 6.5rem;
+  letter-spacing: -0.025em;
+}
+
+.editorial-prose a {
+  color: #f0ede6;
+  text-decoration-color: rgba(255, 77, 0, 0.7);
+  text-underline-offset: 4px;
+}
+
+.editorial-prose a:hover {
+  color: #ff4d00;
+  text-decoration-color: #ff4d00;
+}
+
+.editorial-prose blockquote {
+  border-left: 2px solid #ff4d00;
+  background-color: #121316;
+  padding: 0.75rem 1.25rem;
+  font-style: normal;
+  color: #d6d3cb;
+}
+
+.editorial-prose th,
+.editorial-prose td {
+  border-color: rgba(240, 237, 230, 0.12);
+}

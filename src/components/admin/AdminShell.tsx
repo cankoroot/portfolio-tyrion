@@ -1,0 +1,128 @@
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  BarChart3,
+  BookOpen,
+  Code2,
+  History,
+  LayoutDashboard,
+  Lock,
+  LogOut,
+  Mail,
+  MessageSquare,
+} from 'lucide-react';
+import { signOutAdminAction } from '@/actions/chat';
+import { SITE_CONFIG } from '@/lib/site-config';
+import { cn } from '@/lib/utils';
+
+const NAV_ITEMS = [
+  { href: '/admin', label: 'Özet', icon: LayoutDashboard },
+  { href: '/admin/chat', label: 'Canlı Chat', icon: MessageSquare },
+  { href: '/admin/analytics', label: 'Analitik', icon: BarChart3 },
+  { href: '/admin/projeler', label: 'Projeler', icon: Code2 },
+  { href: '/admin/blog', label: 'Yazılar', icon: BookOpen },
+  { href: '/admin/gunluk', label: 'Günlük', icon: History },
+  { href: '/admin/mesajlar', label: 'Mesajlar', icon: Mail },
+  { href: '/admin/login', label: 'Giriş', icon: Lock },
+];
+
+export function AdminShell({
+  activePath,
+  authMode = 'locked',
+  children,
+}: {
+  activePath: string;
+  authMode?: 'supabase' | 'demo' | 'locked';
+  children: React.ReactNode;
+}) {
+  const statusBadge =
+    authMode === 'supabase'
+      ? {
+          label: 'Supabase Auth',
+          cls: 'border-[#22c55e]/50 bg-[#22c55e]/10 text-[#86efac]',
+          dot: 'bg-[#22c55e]',
+        }
+      : authMode === 'demo'
+        ? {
+            label: 'Yerel Demo',
+            cls: 'border-[#d97706]/50 bg-[#d97706]/10 text-[#fcd34d]',
+            dot: 'bg-[#d97706]',
+          }
+        : {
+            label: 'Fail-Closed',
+            cls: 'border-[#ff4d00]/65 bg-[#ff4d00]/12 text-[#ff4d00]',
+            dot: 'bg-[#ff4d00]',
+          };
+
+  return (
+    <div className="min-h-screen bg-[#0a0b0c] text-[#f0ede6]">
+      <div className="mx-auto grid min-h-screen max-w-[1440px] lg:grid-cols-[248px_1fr]">
+        <aside className="flex flex-col justify-between border-b border-[#f0ede6]/12 bg-[#0e1013] p-5 lg:border-b-0 lg:border-r">
+          <div className="space-y-6">
+            <div className="flex items-center justify-between lg:block lg:space-y-3">
+              <div className="flex items-center gap-2 font-mono text-xs font-medium tracking-[0.14em] text-[#f0ede6] uppercase">
+                <span className={cn('h-2 w-2', statusBadge.dot)} />
+                <span>{`${SITE_CONFIG.handle} // admin`}</span>
+              </div>
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-[1px] border px-2 py-0.5 font-mono text-[10px] font-medium tracking-[0.14em] uppercase',
+                  statusBadge.cls
+                )}
+              >
+                <span className={cn('h-1.5 w-1.5', statusBadge.dot)} />
+                <span>{statusBadge.label}</span>
+              </span>
+            </div>
+
+            <nav aria-label="Admin" className="flex flex-wrap gap-1 lg:flex-col">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = activePath === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      'inline-flex items-center gap-2.5 rounded-[2px] border-l-2 px-3 py-2 font-mono text-[11px] tracking-[0.1em] uppercase transition-colors',
+                      active
+                        ? 'border-[#ff4d00] bg-[#181a1f] text-[#f0ede6]'
+                        : 'border-transparent text-[#8a8984] hover:bg-[#121316] hover:text-[#f0ede6]'
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="mt-6 space-y-3 border-t border-[#f0ede6]/12 pt-4 lg:mt-0">
+            {authMode === 'supabase' ? (
+              <form action={signOutAdminAction}>
+                <button
+                  type="submit"
+                  className="inline-flex w-full items-center gap-2 rounded-[2px] border border-[#f0ede6]/16 bg-[#121316] px-3 py-2 font-mono text-[11px] tracking-[0.12em] text-[#f0ede6] uppercase transition-colors hover:border-[#ff4d00] hover:text-[#ff4d00]"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Çıkış Yap</span>
+                </button>
+              </form>
+            ) : null}
+
+            <Link
+              href="/tr"
+              className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.12em] text-[#8a8984] uppercase transition-colors hover:text-[#ff4d00]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Public siteye dön</span>
+            </Link>
+          </div>
+        </aside>
+
+        <main className="min-w-0 p-4 sm:p-8">{children}</main>
+      </div>
+    </div>
+  );
+}

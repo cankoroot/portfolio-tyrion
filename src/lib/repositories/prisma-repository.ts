@@ -1,0 +1,335 @@
+import 'server-only';
+import type { PrismaClient } from '@/generated/prisma/client';
+import { safeExternalUrl, safeMediaPath } from '@/lib/utils';
+import type {
+  ContactMessageInput,
+  Locale,
+  LocalizedChangelog,
+  LocalizedPost,
+  LocalizedProject,
+  LocalizedProjectMetric,
+} from '@/types/content';
+import type {
+  ChangelogQueryOptions,
+  ContentRepository,
+  PostQueryOptions,
+  ProjectQueryOptions,
+} from './types';
+
+function normalizeLimit(limit: number | undefined): number | undefined {
+  if (typeof limit !== 'number' || !Number.isFinite(limit) || limit <= 0) {
+    return undefined;
+  }
+  return Math.min(Math.floor(limit), 100);
+}
+
+function parseMetrics(raw: unknown, locale: Locale): LocalizedProjectMetric[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  const parsed: LocalizedProjectMetric[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) {
+      continue;
+    }
+    const candidate = item as Record<string, unknown>;
+    const value = typeof candidate.value === 'string' ? candidate.value : null;
+    const label =
+      locale === 'tr'
+        ? typeof candidate.labelTr === 'string'
+          ? candidate.labelTr
+          : null
+        : typeof candidate.labelEn === 'string'
+          ? candidate.labelEn
+          : null;
+
+    if (label && value) {
+      parsed.push({ label, value });
+    }
+  }
+  return parsed;
+}
+
+export class PrismaContentRepository implements ContentRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async getProjects(
+    locale: Locale,
+    options?: ProjectQueryOptions
+  ): Promise<LocalizedProject[]> {
+    const rows = await this.prisma.project.findMany({
+      where: {
+        published: true,
+        ...(options?.category ? { category: options.category } : {}),
+        ...(options?.featuredOnly ? { featured: true } : {}),
+      },
+      orderBy: [{ sortOrder: 'asc' }, { year: 'desc' }],
+      take: normalizeLimit(options?.limit),
+      select: {
+        id: true,
+        slug: true,
+        titleTr: true,
+        titleEn: true,
+        taglineTr: true,
+        taglineEn: true,
+        summaryTr: true,
+        summaryEn: true,
+        architectureTr: true,
+        architectureEn: true,
+        highlightsTr: true,
+        highlightsEn: true,
+        category: true,
+        techStack: true,
+        coverImage: true,
+        liveUrl: true,
+        githubUrl: true,
+        year: true,
+        status: true,
+        metrics: true,
+        featured: true,
+        sortOrder: true,
+      },
+    });
+
+    return rows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      title: locale === 'tr' ? row.titleTr : row.titleEn,
+      tagline: locale === 'tr' ? row.taglineTr : row.taglineEn,
+      summary: locale === 'tr' ? row.summaryTr : row.summaryEn,
+      architecture: locale === 'tr' ? row.architectureTr : row.architectureEn,
+      highlights: locale === 'tr' ? row.highlightsTr : row.highlightsEn,
+      category: row.category,
+      techStack: row.techStack,
+      coverImage: safeMediaPath(row.coverImage),
+      liveUrl: safeExternalUrl(row.liveUrl),
+      githubUrl: safeExternalUrl(row.githubUrl),
+      year: row.year,
+      status: row.status,
+      metrics: parseMetrics(row.metrics, locale),
+      featured: row.featured,
+      sortOrder: row.sortOrder,
+    }));
+  }
+
+  async getProjectBySlug(
+    locale: Locale,
+    slug: string
+  ): Promise<LocalizedProject | null> {
+    const row = await this.prisma.project.findFirst({
+      where: {
+        slug,
+        published: true,
+      },
+      select: {
+        id: true,
+        slug: true,
+        titleTr: true,
+        titleEn: true,
+        taglineTr: true,
+        taglineEn: true,
+        summaryTr: true,
+        summaryEn: true,
+        architectureTr: true,
+        architectureEn: true,
+        highlightsTr: true,
+        highlightsEn: true,
+        category: true,
+        techStack: true,
+        coverImage: true,
+        liveUrl: true,
+        githubUrl: true,
+        year: true,
+        status: true,
+        metrics: true,
+        featured: true,
+        sortOrder: true,
+      },
+    });
+
+    if (!row) {
+      return null;
+    }
+
+    return {
+      id: row.id,
+      slug: row.slug,
+      title: locale === 'tr' ? row.titleTr : row.titleEn,
+      tagline: locale === 'tr' ? row.taglineTr : row.taglineEn,
+      summary: locale === 'tr' ? row.summaryTr : row.summaryEn,
+      architecture: locale === 'tr' ? row.architectureTr : row.architectureEn,
+      highlights: locale === 'tr' ? row.highlightsTr : row.highlightsEn,
+      category: row.category,
+      techStack: row.techStack,
+      coverImage: safeMediaPath(row.coverImage),
+      liveUrl: safeExternalUrl(row.liveUrl),
+      githubUrl: safeExternalUrl(row.githubUrl),
+      year: row.year,
+      status: row.status,
+      metrics: parseMetrics(row.metrics, locale),
+      featured: row.featured,
+      sortOrder: row.sortOrder,
+    };
+  }
+
+  async getPosts(
+    locale: Locale,
+    options?: PostQueryOptions
+  ): Promise<LocalizedPost[]> {
+    const rows = await this.prisma.post.findMany({
+      where: {
+        published: true,
+        ...(options?.type ? { type: options.type } : {}),
+        ...(options?.tag ? { tags: { has: options.tag } } : {}),
+        ...(options?.featuredOnly ? { featured: true } : {}),
+      },
+      orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+      take: normalizeLimit(options?.limit),
+      select: {
+        id: true,
+        slug: true,
+        titleTr: true,
+        titleEn: true,
+        excerptTr: true,
+        excerptEn: true,
+        contentTr: true,
+        contentEn: true,
+        type: true,
+        tags: true,
+        readingTimeMin: true,
+        sourceName: true,
+        sourceUrl: true,
+        featured: true,
+        publishedAt: true,
+        createdAt: true,
+      },
+    });
+
+    return rows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      title: locale === 'tr' ? row.titleTr : row.titleEn,
+      excerpt: locale === 'tr' ? row.excerptTr : row.excerptEn,
+      content: locale === 'tr' ? row.contentTr : row.contentEn,
+      type: row.type,
+      tags: row.tags,
+      readingTimeMin: row.readingTimeMin,
+      sourceName: row.sourceName,
+      sourceUrl: safeExternalUrl(row.sourceUrl),
+      featured: row.featured,
+      publishedAt: (row.publishedAt ?? row.createdAt).toISOString(),
+    }));
+  }
+
+  async getPostBySlug(
+    locale: Locale,
+    slug: string
+  ): Promise<LocalizedPost | null> {
+    const row = await this.prisma.post.findFirst({
+      where: {
+        slug,
+        published: true,
+      },
+      select: {
+        id: true,
+        slug: true,
+        titleTr: true,
+        titleEn: true,
+        excerptTr: true,
+        excerptEn: true,
+        contentTr: true,
+        contentEn: true,
+        type: true,
+        tags: true,
+        readingTimeMin: true,
+        sourceName: true,
+        sourceUrl: true,
+        featured: true,
+        publishedAt: true,
+        createdAt: true,
+      },
+    });
+
+    if (!row) {
+      return null;
+    }
+
+    return {
+      id: row.id,
+      slug: row.slug,
+      title: locale === 'tr' ? row.titleTr : row.titleEn,
+      excerpt: locale === 'tr' ? row.excerptTr : row.excerptEn,
+      content: locale === 'tr' ? row.contentTr : row.contentEn,
+      type: row.type,
+      tags: row.tags,
+      readingTimeMin: row.readingTimeMin,
+      sourceName: row.sourceName,
+      sourceUrl: safeExternalUrl(row.sourceUrl),
+      featured: row.featured,
+      publishedAt: (row.publishedAt ?? row.createdAt).toISOString(),
+    };
+  }
+
+  async getChangelogs(
+    locale: Locale,
+    options?: ChangelogQueryOptions
+  ): Promise<LocalizedChangelog[]> {
+    const rows = await this.prisma.changelog.findMany({
+      where: {
+        published: true,
+        ...(options?.type ? { type: options.type } : {}),
+      },
+      orderBy: { releasedAt: 'desc' },
+      take: normalizeLimit(options?.limit),
+      select: {
+        id: true,
+        version: true,
+        titleTr: true,
+        titleEn: true,
+        summaryTr: true,
+        summaryEn: true,
+        detailsTr: true,
+        detailsEn: true,
+        type: true,
+        tags: true,
+        releasedAt: true,
+      },
+    });
+
+    return rows.map((row) => ({
+      id: row.id,
+      version: row.version,
+      title: locale === 'tr' ? row.titleTr : row.titleEn,
+      summary: locale === 'tr' ? row.summaryTr : row.summaryEn,
+      details: locale === 'tr' ? row.detailsTr : row.detailsEn,
+      type: row.type,
+      tags: row.tags,
+      releasedAt: row.releasedAt.toISOString(),
+    }));
+  }
+
+  async createContactMessage(
+    input: ContactMessageInput
+  ): Promise<{ id: string }> {
+    const created = await this.prisma.contactMessage.create({
+      data: {
+        name: input.name,
+        email: input.email,
+        subject: input.subject,
+        message: input.message,
+        kvkkNoticeAck: input.kvkkNoticeAck,
+        kvkkAckAt: input.kvkkAckAt,
+        policyVersion: input.policyVersion,
+        crossBorderConsent: input.crossBorderConsent,
+        crossBorderConsentAt: input.crossBorderConsentAt,
+        expiresAt: input.expiresAt,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    return created;
+  }
+}

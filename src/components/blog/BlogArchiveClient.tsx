@@ -1,0 +1,260 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { ArrowUpRight, Search } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { getDictionary, localizeHref } from '@/lib/i18n';
+import { cn, formatDate } from '@/lib/utils';
+import type { Locale, LocalizedPost, PostType } from '@/types/content';
+
+export interface BlogArchiveClientProps {
+  locale: Locale;
+  posts: LocalizedPost[];
+}
+
+export function BlogArchiveClient({ locale, posts }: BlogArchiveClientProps) {
+  const [selectedType, setSelectedType] = React.useState<PostType | 'ALL'>('ALL');
+  const [selectedTag, setSelectedTag] = React.useState<string>('ALL');
+  const [query, setQuery] = React.useState('');
+  const dict = getDictionary(locale).blog;
+
+  const allTags = React.useMemo(() => {
+    const tagSet = new Set<string>();
+    for (const post of posts) {
+      for (const tag of post.tags) {
+        tagSet.add(tag);
+      }
+    }
+    return ['ALL', ...Array.from(tagSet).sort((a, b) => a.localeCompare(b))];
+  }, [posts]);
+
+  const filtered = React.useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return posts.filter((post) => {
+      if (selectedType !== 'ALL' && post.type !== selectedType) return false;
+      if (selectedTag !== 'ALL' && !post.tags.includes(selectedTag)) return false;
+      if (needle) {
+        const hay = `${post.title} ${post.excerpt} ${post.tags.join(' ')}`.toLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
+      return true;
+    });
+  }, [posts, selectedType, selectedTag, query]);
+
+  const showEditorialSplit = selectedType === 'ALL' && !query.trim() && selectedTag === 'ALL';
+  const leadPost = showEditorialSplit
+    ? filtered.find((p) => p.featured) ?? filtered[0]
+    : null;
+  const remaining = leadPost
+    ? filtered.filter((p) => p.id !== leadPost.id)
+    : filtered;
+  const articleList = remaining.filter((p) => p.type === 'ARTICLE');
+  const newsList = remaining.filter((p) => p.type === 'NEWS');
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col gap-4 border-b border-[#f0ede6]/12 pb-6 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label={dict.title}>
+          {(['ALL', 'ARTICLE', 'NEWS'] as const).map((type) => {
+            const active = selectedType === type;
+            const label = type === 'ALL' ? dict.allFilter : dict.types[type];
+            return (
+              <button
+                key={type}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSelectedType(type)}
+                className={cn(
+                  'rounded-[2px] border px-3 py-1.5 font-mono text-[11px] tracking-[0.12em] uppercase transition-colors',
+                  active
+                    ? 'border-[#ff4d00] bg-[#ff4d00] font-semibold text-[#0a0b0c]'
+                    : 'border-[#f0ede6]/14 bg-[#121316] text-[#8a8984] hover:border-[#f0ede6]/35 hover:text-[#f0ede6]'
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative w-full md:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8a8984]" />
+          <Input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={
+              locale === 'tr' ? 'Başlık veya etiket...' : 'Filter title or tag...'
+            }
+            className="h-9 pl-9 font-mono text-xs"
+            aria-label={locale === 'tr' ? 'Yazı ara' : 'Search articles'}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {allTags.map((tag) => {
+          const active = selectedTag === tag;
+          return (
+            <button
+              key={tag}
+              type="button"
+              onClick={() => setSelectedTag(tag)}
+              className={cn(
+                'rounded-[1px] border px-2 py-0.5 font-mono text-[10px] tracking-[0.12em] uppercase transition-colors',
+                active
+                  ? 'border-[#ff4d00] bg-[#ff4d00]/12 text-[#ff4d00]'
+                  : 'border-[#f0ede6]/10 text-[#8a8984] hover:border-[#f0ede6]/25 hover:text-[#f0ede6]'
+              )}
+            >
+              {tag === 'ALL' ? dict.allFilter : `#${tag}`}
+            </button>
+          );
+        })}
+      </div>
+
+      {filtered.length === 0 ? (
+        <p className="py-16 text-center font-mono text-xs text-[#8a8984] uppercase">
+          {dict.emptyState}
+        </p>
+      ) : showEditorialSplit ? (
+        <div className="space-y-12">
+          {leadPost ? (
+            <Link
+              href={localizeHref(locale, `/blog/${encodeURIComponent(leadPost.slug)}`)}
+              data-cursor="read"
+              className="group block border-b border-[#f0ede6]/14 pb-10"
+            >
+              <div className="flex flex-wrap items-center gap-3">
+                <Badge variant="signal">{dict.leadStory}</Badge>
+                <time className="font-mono text-[11px] text-[#8a8984]">
+                  {formatDate(leadPost.publishedAt, locale)}
+                </time>
+                <span className="font-mono text-[11px] text-[#8a8984]">
+                  / {leadPost.readingTimeMin} {dict.readingTimeSuffix}
+                </span>
+                {leadPost.type === 'NEWS' && leadPost.sourceName ? (
+                  <span className="font-mono text-[10px] tracking-[0.12em] text-[#ff4d00] uppercase">
+                    / {dict.sourceLabel}: {leadPost.sourceName}
+                  </span>
+                ) : null}
+              </div>
+              <h2 className="font-display mt-5 max-w-4xl text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-[#f0ede6] transition-colors group-hover:text-[#ff4d00] sm:text-5xl">
+                {leadPost.title}
+              </h2>
+              <p className="mt-4 max-w-3xl text-base leading-relaxed text-[#8a8984]">
+                {leadPost.excerpt}
+              </p>
+            </Link>
+          ) : null}
+
+          <div className="grid gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              <p className="mb-4 font-mono text-[11px] tracking-[0.18em] text-[#8a8984] uppercase">
+                {dict.articlesLabel}
+              </p>
+              <div className="divide-y divide-[#f0ede6]/12 border-t border-[#f0ede6]/12">
+                {articleList.map((post) => (
+                  <Link
+                    key={post.id}
+                    href={localizeHref(locale, `/blog/${encodeURIComponent(post.slug)}`)}
+                    data-cursor="read"
+                    className="group flex flex-col gap-3 py-7"
+                  >
+                    <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-[#8a8984]">
+                      <time>{formatDate(post.publishedAt, locale)}</time>
+                      <span>/</span>
+                      <span>
+                        {post.readingTimeMin} {dict.readingTimeSuffix}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-4">
+                      <h3 className="font-display text-2xl font-medium tracking-[-0.025em] text-[#f0ede6] transition-colors group-hover:text-[#ff4d00]">
+                        {post.title}
+                      </h3>
+                      <ArrowUpRight className="mt-1.5 h-5 w-5 shrink-0 text-[#8a8984] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#ff4d00]" />
+                    </div>
+                    <p className="max-w-2xl text-sm leading-relaxed text-[#8a8984]">
+                      {post.excerpt}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <aside className="lg:col-span-4 lg:border-l lg:border-[#f0ede6]/12 lg:pl-8">
+              <p className="mb-4 font-mono text-[11px] tracking-[0.18em] text-[#ff4d00] uppercase">
+                {dict.telegraphLabel}
+              </p>
+              <div className="divide-y divide-[#f0ede6]/10 border-t border-[#f0ede6]/12">
+                {newsList.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={localizeHref(locale, `/blog/${encodeURIComponent(item.slug)}`)}
+                    data-cursor="read"
+                    className="group block space-y-2 py-5"
+                  >
+                    <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.12em] text-[#8a8984] uppercase">
+                      <time>{formatDate(item.publishedAt, locale)}</time>
+                      {item.sourceName ? (
+                        <span className="text-[#ff4d00]">{item.sourceName}</span>
+                      ) : null}
+                    </div>
+                    <h3 className="text-sm font-medium leading-snug text-[#f0ede6] transition-colors group-hover:text-[#ff4d00]">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-[#8a8984]">
+                      {item.excerpt}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            </aside>
+          </div>
+        </div>
+      ) : (
+        <div className="divide-y divide-[#f0ede6]/12 border-t border-[#f0ede6]/12">
+          {filtered.map((post) => (
+            <Link
+              key={post.id}
+              href={localizeHref(locale, `/blog/${encodeURIComponent(post.slug)}`)}
+              data-cursor="read"
+              className="group grid gap-4 py-7 md:grid-cols-12 md:items-start"
+            >
+              <div className="flex items-center gap-3 md:col-span-3 md:flex-col md:items-start md:gap-2">
+                <Badge variant={post.type === 'NEWS' ? 'bone' : 'signal'}>
+                  {dict.types[post.type]}
+                </Badge>
+                <time className="font-mono text-[11px] text-[#8a8984]">
+                  {formatDate(post.publishedAt, locale)}
+                </time>
+                <span className="font-mono text-[11px] text-[#8a8984]">
+                  {post.readingTimeMin} {dict.readingTimeSuffix}
+                </span>
+              </div>
+              <div className="space-y-2 md:col-span-8">
+                <h2 className="font-display text-xl font-medium tracking-[-0.02em] text-[#f0ede6] transition-colors group-hover:text-[#ff4d00] sm:text-2xl">
+                  {post.title}
+                </h2>
+                <p className="text-sm leading-relaxed text-[#8a8984]">
+                  {post.excerpt}
+                </p>
+                {post.type === 'NEWS' && post.sourceName ? (
+                  <p className="font-mono text-[10px] tracking-[0.12em] text-[#ff4d00] uppercase">
+                    {dict.sourceLabel}: {post.sourceName}
+                  </p>
+                ) : null}
+              </div>
+              <div className="hidden justify-end md:col-span-1 md:flex">
+                <ArrowUpRight className="mt-1 h-4 w-4 text-[#8a8984] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#ff4d00]" />
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

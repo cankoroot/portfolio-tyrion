@@ -1,0 +1,261 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PostType {
+  NEWS
+  ARTICLE
+}
+
+enum ProjectCategory {
+  FULLSTACK
+  SYSTEMS
+  MOBILE
+  AI
+  CREATIVE_3D
+}
+
+enum ChangelogType {
+  FEATURE
+  IMPROVEMENT
+  FIX
+  LEARNING
+}
+
+enum MessageStatus {
+  NEW
+  READ
+  ARCHIVED
+}
+
+enum ChatSessionStatus {
+  OPEN
+  ARCHIVED
+}
+
+enum ChatSender {
+  VISITOR
+  ADMIN
+}
+
+enum ChatMessageStatus {
+  SENT
+  READ
+}
+
+enum AnalyticsEntityType {
+  PAGE
+  POST
+  PROJECT
+}
+
+model Post {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  slug           String    @unique
+  titleTr        String
+  titleEn        String
+  excerptTr      String
+  excerptEn      String
+  contentTr      String
+  contentEn      String
+  type           PostType
+  tags           String[]
+  readingTimeMin Int
+  sourceName     String?
+  sourceUrl      String?
+  featured       Boolean   @default(false)
+  published      Boolean   @default(false)
+  publishedAt    DateTime? @db.Timestamptz
+  createdAt      DateTime  @default(now()) @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @db.Timestamptz
+
+  @@index([published, type, publishedAt(sort: Desc)])
+  @@index([published, featured, publishedAt(sort: Desc)])
+  @@map("posts")
+}
+
+model Project {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  slug           String          @unique
+  titleTr        String
+  titleEn        String
+  taglineTr      String
+  taglineEn      String
+  summaryTr      String
+  summaryEn      String
+  architectureTr String?
+  architectureEn String?
+  highlightsTr   String[]
+  highlightsEn   String[]
+  category       ProjectCategory
+  techStack      String[]
+  coverImage     String?
+  liveUrl        String?
+  githubUrl      String?
+  year           Int
+  status         String
+  metrics        Json?
+  featured       Boolean         @default(false)
+  published      Boolean         @default(false)
+  sortOrder      Int             @default(0)
+  createdAt      DateTime        @default(now()) @db.Timestamptz
+  updatedAt      DateTime        @updatedAt @db.Timestamptz
+
+  @@index([published, featured, sortOrder])
+  @@index([published, category, sortOrder])
+  @@map("projects")
+}
+
+model Changelog {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  version    String
+  titleTr    String
+  titleEn    String
+  summaryTr  String
+  summaryEn  String
+  detailsTr  String?
+  detailsEn  String?
+  type       ChangelogType
+  tags       String[]
+  published  Boolean       @default(false)
+  releasedAt DateTime      @db.Timestamptz
+  createdAt  DateTime      @default(now()) @db.Timestamptz
+  updatedAt  DateTime      @updatedAt @db.Timestamptz
+
+  @@index([published, releasedAt(sort: Desc)])
+  @@map("changelogs")
+}
+
+model ContactMessage {
+  id                   String        @id @default(uuid(7)) @db.Uuid
+  name                 String
+  email                String
+  subject              String?
+  message              String
+  status               MessageStatus @default(NEW)
+  kvkkNoticeAck        Boolean       @default(false)
+  kvkkAckAt            DateTime      @db.Timestamptz
+  policyVersion        String
+  crossBorderConsent   Boolean       @default(false)
+  crossBorderConsentAt DateTime?     @db.Timestamptz
+  expiresAt            DateTime      @db.Timestamptz
+  createdAt            DateTime      @default(now()) @db.Timestamptz
+  updatedAt            DateTime      @updatedAt @db.Timestamptz
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("contact_messages")
+}
+
+model ChatSession {
+  id               String            @id @default(uuid(7)) @db.Uuid
+  visitorName      String?
+  visitorTokenHash String            @unique
+  realtimeSecret   String
+  status           ChatSessionStatus @default(OPEN)
+  kvkkNoticeAck    Boolean           @default(false)
+  kvkkAckAt        DateTime          @db.Timestamptz
+  policyVersion    String
+  expiresAt        DateTime          @db.Timestamptz
+  lastMessageAt    DateTime          @default(now()) @db.Timestamptz
+  createdAt        DateTime          @default(now()) @db.Timestamptz
+  updatedAt        DateTime          @updatedAt @db.Timestamptz
+  messages         ChatMessage[]
+
+  @@index([status, lastMessageAt(sort: Desc)])
+  @@index([expiresAt])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  sessionId      String            @db.Uuid
+  session        ChatSession       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sender         ChatSender
+  content        String?
+  attachmentPath String?
+  attachmentUrl  String?
+  attachmentName String?
+  attachmentType String?
+  attachmentSize Int?
+  status         ChatMessageStatus @default(SENT)
+  readAt         DateTime?         @db.Timestamptz
+  createdAt      DateTime          @default(now()) @db.Timestamptz
+
+  @@index([sessionId, createdAt(sort: Asc)])
+  @@index([sessionId, sender, status])
+  @@map("chat_messages")
+}
+
+model AnalyticsDailyStat {
+  id               String              @id @default(uuid(7)) @db.Uuid
+  dateUtc          String
+  entityType       AnalyticsEntityType
+  entitySlug       String
+  locale           String              @default("tr")
+  views            Int                 @default(0)
+  uniqueVisitors   Int                 @default(0)
+  depth25Count     Int                 @default(0)
+  depth50Count     Int                 @default(0)
+  depth75Count     Int                 @default(0)
+  depth100Count    Int                 @default(0)
+  totalDurationSec Int                 @default(0)
+  durationSamples  Int                 @default(0)
+  desktopCount     Int                 @default(0)
+  mobileCount      Int                 @default(0)
+  tabletCount      Int                 @default(0)
+  createdAt        DateTime            @default(now()) @db.Timestamptz
+  updatedAt        DateTime            @updatedAt @db.Timestamptz
+
+  @@unique([dateUtc, entityType, entitySlug, locale])
+  @@index([entityType, dateUtc(sort: Desc)])
+  @@index([entityType, entitySlug, dateUtc(sort: Desc)])
+  @@map("analytics_daily_stats")
+}
+
+model AnalyticsDailyGeo {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  dateUtc        String
+  entityType     AnalyticsEntityType
+  entitySlug     String
+  countryCode    String
+  region         String
+  city           String
+  views          Int                 @default(0)
+  uniqueVisitors Int                 @default(0)
+
+  @@unique([dateUtc, entityType, entitySlug, countryCode, region, city])
+  @@index([dateUtc(sort: Desc), countryCode, city])
+  @@index([entityType, entitySlug, dateUtc(sort: Desc)])
+  @@map("analytics_daily_geo")
+}
+
+model AnalyticsDailyReferrer {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  dateUtc        String
+  entityType     AnalyticsEntityType
+  entitySlug     String
+  referrerDomain String
+  views          Int                 @default(0)
+
+  @@unique([dateUtc, entityType, entitySlug, referrerDomain])
+  @@index([entityType, entitySlug, dateUtc(sort: Desc)])
+  @@map("analytics_daily_referrers")
+}
+
+model AnalyticsDailyVisitor {
+  id         String              @id @default(uuid(7)) @db.Uuid
+  dateUtc    String
+  entityType AnalyticsEntityType
+  entitySlug String
+  dailyHash  String
+  createdAt  DateTime            @default(now()) @db.Timestamptz
+
+  @@unique([dateUtc, entityType, entitySlug, dailyHash])
+  @@index([dateUtc])
+  @@map("analytics_daily_visitors")
+}

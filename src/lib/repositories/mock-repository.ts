@@ -1,0 +1,191 @@
+import { randomUUID } from 'node:crypto';
+import {
+  MOCK_CHANGELOGS,
+  MOCK_POSTS,
+  MOCK_PROJECTS,
+  type MockChangelogRecord,
+  type MockPostRecord,
+  type MockProjectRecord,
+} from '@/lib/mock-data';
+import { safeExternalUrl, safeMediaPath } from '@/lib/utils';
+import type {
+  ContactMessageInput,
+  Locale,
+  LocalizedChangelog,
+  LocalizedPost,
+  LocalizedProject,
+} from '@/types/content';
+import type {
+  ChangelogQueryOptions,
+  ContentRepository,
+  PostQueryOptions,
+  ProjectQueryOptions,
+} from './types';
+
+function mapProject(
+  record: MockProjectRecord,
+  locale: Locale
+): LocalizedProject {
+  return {
+    id: record.id,
+    slug: record.slug,
+    title: locale === 'tr' ? record.titleTr : record.titleEn,
+    tagline: locale === 'tr' ? record.taglineTr : record.taglineEn,
+    summary: locale === 'tr' ? record.summaryTr : record.summaryEn,
+    architecture:
+      locale === 'tr' ? record.architectureTr : record.architectureEn,
+    highlights: locale === 'tr' ? record.highlightsTr : record.highlightsEn,
+    category: record.category,
+    techStack: record.techStack,
+    coverImage: safeMediaPath(record.coverImage),
+    liveUrl: safeExternalUrl(record.liveUrl),
+    githubUrl: safeExternalUrl(record.githubUrl),
+    year: record.year,
+    status: record.status,
+    metrics: record.metrics.map((metric) => ({
+      label: locale === 'tr' ? metric.labelTr : metric.labelEn,
+      value: metric.value,
+    })),
+    featured: record.featured,
+    sortOrder: record.sortOrder,
+  };
+}
+
+function mapPost(record: MockPostRecord, locale: Locale): LocalizedPost {
+  return {
+    id: record.id,
+    slug: record.slug,
+    title: locale === 'tr' ? record.titleTr : record.titleEn,
+    excerpt: locale === 'tr' ? record.excerptTr : record.excerptEn,
+    content: locale === 'tr' ? record.contentTr : record.contentEn,
+    type: record.type,
+    tags: record.tags,
+    readingTimeMin: record.readingTimeMin,
+    sourceName: record.sourceName,
+    sourceUrl: safeExternalUrl(record.sourceUrl),
+    featured: record.featured,
+    publishedAt: record.publishedAt,
+  };
+}
+
+function mapChangelog(
+  record: MockChangelogRecord,
+  locale: Locale
+): LocalizedChangelog {
+  return {
+    id: record.id,
+    version: record.version,
+    title: locale === 'tr' ? record.titleTr : record.titleEn,
+    summary: locale === 'tr' ? record.summaryTr : record.summaryEn,
+    details: locale === 'tr' ? record.detailsTr : record.detailsEn,
+    type: record.type,
+    tags: record.tags,
+    releasedAt: record.releasedAt,
+  };
+}
+
+export class MockContentRepository implements ContentRepository {
+  async getProjects(
+    locale: Locale,
+    options?: ProjectQueryOptions
+  ): Promise<LocalizedProject[]> {
+    let rows = MOCK_PROJECTS.filter((row) => row.published);
+
+    if (options?.category) {
+      rows = rows.filter((row) => row.category === options.category);
+    }
+
+    if (options?.featuredOnly) {
+      rows = rows.filter((row) => row.featured);
+    }
+
+    rows = [...rows].sort((a, b) => a.sortOrder - b.sortOrder);
+
+    if (options?.limit && options.limit > 0) {
+      rows = rows.slice(0, options.limit);
+    }
+
+    return rows.map((row) => mapProject(row, locale));
+  }
+
+  async getProjectBySlug(
+    locale: Locale,
+    slug: string
+  ): Promise<LocalizedProject | null> {
+    const match = MOCK_PROJECTS.find(
+      (row) => row.published && row.slug === slug
+    );
+    return match ? mapProject(match, locale) : null;
+  }
+
+  async getPosts(
+    locale: Locale,
+    options?: PostQueryOptions
+  ): Promise<LocalizedPost[]> {
+    let rows = MOCK_POSTS.filter((row) => row.published);
+
+    if (options?.type) {
+      rows = rows.filter((row) => row.type === options.type);
+    }
+
+    if (options?.tag) {
+      const normalized = options.tag.toLowerCase();
+      rows = rows.filter((row) =>
+        row.tags.some((tag) => tag.toLowerCase() === normalized)
+      );
+    }
+
+    if (options?.featuredOnly) {
+      rows = rows.filter((row) => row.featured);
+    }
+
+    rows = [...rows].sort(
+      (a, b) =>
+        new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+    );
+
+    if (options?.limit && options.limit > 0) {
+      rows = rows.slice(0, options.limit);
+    }
+
+    return rows.map((row) => mapPost(row, locale));
+  }
+
+  async getPostBySlug(
+    locale: Locale,
+    slug: string
+  ): Promise<LocalizedPost | null> {
+    const match = MOCK_POSTS.find((row) => row.published && row.slug === slug);
+    return match ? mapPost(match, locale) : null;
+  }
+
+  async getChangelogs(
+    locale: Locale,
+    options?: ChangelogQueryOptions
+  ): Promise<LocalizedChangelog[]> {
+    let rows = MOCK_CHANGELOGS.filter((row) => row.published);
+
+    if (options?.type) {
+      rows = rows.filter((row) => row.type === options.type);
+    }
+
+    rows = [...rows].sort(
+      (a, b) =>
+        new Date(b.releasedAt).getTime() - new Date(a.releasedAt).getTime()
+    );
+
+    if (options?.limit && options.limit > 0) {
+      rows = rows.slice(0, options.limit);
+    }
+
+    return rows.map((row) => mapChangelog(row, locale));
+  }
+
+  async createContactMessage(
+    _input: ContactMessageInput
+  ): Promise<{ id: string }> {
+    // Safe no-op in mock mode: never log or persist PII to stdout or disk.
+    void _input;
+    return { id: randomUUID() };
+  }
+}
