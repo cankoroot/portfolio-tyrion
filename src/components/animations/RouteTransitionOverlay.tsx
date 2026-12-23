@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 export function RouteTransitionOverlay() {
   const pathname = usePathname();
   const prevPathRef = React.useRef<string | null>(null);
-  const [wipeKey, setWipeKey] = React.useState(0);
+  const [signalKey, setSignalKey] = React.useState(0);
   const [active, setActive] = React.useState(false);
 
   React.useEffect(() => {
@@ -20,12 +20,12 @@ export function RouteTransitionOverlay() {
     }
     prevPathRef.current = pathname;
     const startTimer = window.setTimeout(() => {
-      setWipeKey((k) => k + 1);
+      setSignalKey((k) => k + 1);
       setActive(true);
     }, 0);
     const endTimer = window.setTimeout(() => {
       setActive(false);
-    }, 340);
+    }, 160);
     return () => {
       window.clearTimeout(startTimer);
       window.clearTimeout(endTimer);
@@ -36,13 +36,13 @@ export function RouteTransitionOverlay() {
     <AnimatePresence>
       {active ? (
         <motion.div
-          key={wipeKey}
+          key={signalKey}
           aria-hidden="true"
-          initial={{ scaleY: 0, originY: 1 }}
-          animate={{ scaleY: [0, 1, 0], originY: [1, 1, 0] }}
+          initial={{ scaleX: 0, opacity: 1, transformOrigin: '0% 50%' }}
+          animate={{ scaleX: 1, opacity: [1, 1, 0], transformOrigin: '0% 50%' }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.32, ease: [0.19, 1, 0.22, 1], times: [0, 0.45, 1] }}
-          className="pointer-events-none fixed inset-0 z-[70] border-y border-[#ff4d00] bg-[#0a0b0c]"
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          className="no-print pointer-events-none fixed inset-x-0 top-0 z-[70] h-[2px] bg-[#ff4d00]"
         />
       ) : null}
     </AnimatePresence>

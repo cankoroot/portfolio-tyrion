@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { webglBridge } from '@/lib/webgl-bridge';
@@ -31,6 +32,7 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
   uniform float uTime;
   uniform float uEnergy;
   uniform float uOpacity;
+  uniform vec3 uAccentColor;
   varying vec2 vUv;
   varying vec3 vNormal;
   varying vec3 vViewPos;
@@ -54,7 +56,7 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
     float edgeMask = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.86, vUv.y);
 
     vec3 darkCore = vec3(0.075, 0.042, 0.032);
-    vec3 signalOrange = vec3(1.0, 0.302, 0.0);
+    vec3 signalOrange = clamp(uAccentColor, 0.0, 1.0);
     vec3 boneWhite = vec3(0.941, 0.929, 0.902);
 
     float intensity = clamp(0.45 + uEnergy * 0.95, 0.35, 2.2);
@@ -184,9 +186,10 @@ function buildTurbineProfile(count: number): number[] {
 interface TurbineProps {
   isDesktop: boolean;
   reducedMotion: boolean;
+  active: boolean;
 }
 
-function CarbonTurbine({ isDesktop, reducedMotion }: TurbineProps) {
+function CarbonTurbine({ isDesktop, reducedMotion, active }: TurbineProps) {
   const sliceCount = isDesktop ? 42 : 26;
   const pointCount = isDesktop ? 260 : 110;
   const speedScale = reducedMotion ? 0.55 : 1.0;
@@ -209,6 +212,8 @@ function CarbonTurbine({ isDesktop, reducedMotion }: TurbineProps) {
   const smoothEnergyRef = React.useRef(0);
   const simTimeRef = React.useRef(0);
   const spinBurstRef = React.useRef(0);
+  const accentTargetRef = React.useRef(new THREE.Color(1.0, 0.302, 0.0));
+  const accentCurrentRef = React.useRef(new THREE.Color(1.0, 0.302, 0.0));
 
   const sliceGeometry = React.useMemo(() => createMachinedSliceGeometry(), []);
   const sliceMaterial = React.useMemo(
@@ -237,6 +242,7 @@ function CarbonTurbine({ isDesktop, reducedMotion }: TurbineProps) {
           uTime: { value: 0 },
           uEnergy: { value: 0.35 },
           uOpacity: { value: 1.0 },
+          uAccentColor: { value: new THREE.Color('#ff4d00') },
         },
       }),
     []
@@ -361,6 +367,9 @@ function CarbonTurbine({ isDesktop, reducedMotion }: TurbineProps) {
     };
 
     resetBridge();
+    if (!active) {
+      return;
+    }
 
     const onPointerMove = (event: PointerEvent) => {
       const vw = Math.max(1, window.innerWidth);
@@ -419,7 +428,7 @@ function CarbonTurbine({ isDesktop, reducedMotion }: TurbineProps) {
       window.removeEventListener('blur', onPointerUp);
       resetBridge();
     };
-  }, []);
+  }, [active]);
 
   useFrame((state, delta) => {
     const rawDt = Number.isFinite(delta) ? Math.min(Math.max(delta, 0), 0.05) : 0;
@@ -594,7 +603,15 @@ function CarbonTurbine({ isDesktop, reducedMotion }: TurbineProps) {
       mesh.instanceMatrix.needsUpdate = true;
     }
 
-    // Update inner GLSL #ff4d00 energy spine via ref (React 19 immutability safe)
+    // Smooth atmosphere accent tint lerp (zero per-frame allocation)
+    accentTargetRef.current.setRGB(
+      webglBridge.atmosphereR,
+      webglBridge.atmosphereG,
+      webglBridge.atmosphereB
+    );
+    accentCurrentRef.current.lerp(accentTargetRef.current, 0.05);
+
+    // Update inner GLSL energy spine via ref (React 19 immutability safe)
     if (
       coreMeshRef.current &&
       coreMeshRef.current.material instanceof THREE.ShaderMaterial
@@ -603,6 +620,9 @@ function CarbonTurbine({ isDesktop, reducedMotion }: TurbineProps) {
       u.uTime.value = t;
       u.uEnergy.value = smoothEnergyRef.current;
       u.uOpacity.value = Math.max(0.0, 1 - ribbon * 1.25);
+      if (u.uAccentColor?.value instanceof THREE.Color) {
+        u.uAccentColor.value.copy(accentCurrentRef.current);
+      }
       coreMeshRef.current.scale.set(
         1 + explode * 0.18 + totalPulseBoost * 0.12,
         1 + explode * 0.9,
@@ -611,8 +631,9 @@ function CarbonTurbine({ isDesktop, reducedMotion }: TurbineProps) {
       coreMeshRef.current.visible = ribbon < 0.88;
     }
 
-    // Internal dynamic #ff4d00 pointLight catching dark bevels
+    // Internal dynamic pointLight catching dark bevels
     if (coreLightRef.current) {
+      coreLightRef.current.color.copy(accentCurrentRef.current);
       const targetIntensity =
         5.0 +
         hoverProximity * 7.5 +
@@ -647,6 +668,7 @@ function CarbonTurbine({ isDesktop, reducedMotion }: TurbineProps) {
       ringBRef.current.rotation.z = -0.35 + Math.cos(t * 0.38) * 0.1;
       ringBRef.current.scale.setScalar(ringScale * (1 + Math.sin(t * 1.3) * 0.02));
       if (ringBRef.current.material instanceof THREE.LineBasicMaterial) {
+        ringBRef.current.material.color.copy(accentCurrentRef.current);
         ringBRef.current.material.opacity = (0.72 + Math.min(0.28, totalPulseBoost * 0.3)) * ringFade;
       }
     }
@@ -783,18 +805,22 @@ function CarbonTurbine({ isDesktop, reducedMotion }: TurbineProps) {
 export interface MonolithStageProps {
   isDesktop: boolean;
   reducedMotion: boolean;
+  active: boolean;
   onContextLost: () => void;
 }
 
 export default function MonolithStage({
   isDesktop,
   reducedMotion,
+  active,
   onContextLost,
 }: MonolithStageProps) {
+  const [adaptiveDpr, setAdaptiveDpr] = React.useState(1.5);
+
   return (
     <Canvas
-      dpr={isDesktop ? [1, 1.75] : [1, 1]}
-      frameloop="always"
+      dpr={isDesktop ? [1, adaptiveDpr] : [1, 1]}
+      frameloop={active ? 'always' : 'never'}
       camera={{ position: [0, 0.25, 6.15], fov: 42, near: 0.1, far: 45 }}
       gl={{
         antialias: true,
@@ -811,10 +837,18 @@ export default function MonolithStage({
       }}
       className="h-full w-full"
     >
+      <PerformanceMonitor
+        onDecline={() => setAdaptiveDpr(1)}
+        onIncline={() => setAdaptiveDpr(1.5)}
+      />
       <ambientLight color="#f0ede6" intensity={0.38} />
       <directionalLight color="#f0ede6" intensity={3.2} position={[5, 6, 6]} />
       <directionalLight color="#d6d2c8" intensity={2.0} position={[-6, 2, -4]} />
-      <CarbonTurbine isDesktop={isDesktop} reducedMotion={reducedMotion} />
+      <CarbonTurbine
+        isDesktop={isDesktop}
+        reducedMotion={reducedMotion}
+        active={active}
+      />
     </Canvas>
   );
 }

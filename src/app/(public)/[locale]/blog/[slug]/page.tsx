@@ -2,12 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowUpRight, Info } from 'lucide-react';
+import { KineticHeading } from '@/components/animations/KineticHeading';
 import { ReadingProgress } from '@/components/animations/ReadingProgress';
 import { MarkdownArticleClient } from '@/components/blog/MarkdownArticleClient';
+import { ShareBar } from '@/components/blog/ShareBar';
+import { InteractivePlayground } from '@/components/lab/InteractivePlayground';
 import { Badge } from '@/components/ui/badge';
+import { BookmarkButton } from '@/components/ui/BookmarkButton';
 import { getDictionary, isValidLocale, LOCALES, localizeHref } from '@/lib/i18n';
 import { renderMarkdown } from '@/lib/markdown';
-import { getPostBySlug, getPosts } from '@/lib/repositories';
+import { getPostBySlug, getPosts, getProjects } from '@/lib/repositories';
 import { formatDate, safeExternalUrl } from '@/lib/utils';
 
 export async function generateStaticParams() {
@@ -53,7 +57,14 @@ export default async function BlogDetailPage({
   }
 
   const dict = getDictionary(locale);
-  const { html, toc } = await renderMarkdown(post.content);
+  const [{ html, toc }, allProjects] = await Promise.all([
+    renderMarkdown(post.content),
+    post.relatedProjectSlugs?.length ? getProjects(locale) : Promise.resolve([]),
+  ]);
+  const relatedProjectSet = new Set(post.relatedProjectSlugs ?? []);
+  const relatedProjects = allProjects.filter((proj) =>
+    relatedProjectSet.has(proj.slug)
+  );
   const sourceUrl = safeExternalUrl(post.sourceUrl);
 
   return (
@@ -69,20 +80,33 @@ export default async function BlogDetailPage({
         </Link>
 
         <header className="mt-8 border-b border-[#f0ede6]/14 pb-10">
-          <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-[#8a8984]">
-            <Badge variant={post.type === 'NEWS' ? 'bone' : 'signal'}>
-              {dict.blog.types[post.type]}
-            </Badge>
-            <time>{formatDate(post.publishedAt, locale)}</time>
-            <span>/</span>
-            <span>
-              {post.readingTimeMin} {dict.blog.readingTimeSuffix}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] text-[#8a8984]">
+            <div className="flex flex-wrap items-center gap-3">
+              <Badge variant={post.type === 'NEWS' ? 'bone' : 'signal'}>
+                {dict.blog.types[post.type]}
+              </Badge>
+              <time>{formatDate(post.publishedAt, locale)}</time>
+              <span>/</span>
+              <span>
+                {post.readingTimeMin} {dict.blog.readingTimeSuffix}
+              </span>
+            </div>
+            <BookmarkButton
+              locale={locale}
+              kind="post"
+              slug={post.slug}
+              title={post.title}
+              href={localizeHref(locale, `/blog/${encodeURIComponent(post.slug)}`)}
+            />
           </div>
 
-          <h1 className="font-display mt-5 max-w-4xl text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-[#f0ede6] sm:text-5xl">
+          <KineticHeading
+            as="h1"
+            intensity={0.7}
+            className="font-display mt-5 max-w-4xl text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-[#f0ede6] sm:text-5xl"
+          >
             {post.title}
-          </h1>
+          </KineticHeading>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#8a8984] sm:text-lg">
             {post.excerpt}
           </p>
@@ -138,8 +162,53 @@ export default async function BlogDetailPage({
           />
         </div>
 
+        {post.playgroundPreset ? (
+          <section className="mt-14">
+            <InteractivePlayground
+              locale={locale}
+              initialPreset={post.playgroundPreset}
+            />
+          </section>
+        ) : null}
+
+        {relatedProjects.length > 0 ? (
+          <section className="mt-12 space-y-4">
+            <h2 className="font-mono text-xs tracking-[0.18em] text-[#ff4d00] uppercase">
+              {`// ${dict.blog.relatedProjects}`}
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {relatedProjects.map((project) => (
+                <Link
+                  key={project.id}
+                  href={localizeHref(
+                    locale,
+                    `/projeler/${encodeURIComponent(project.slug)}`
+                  )}
+                  className="group block rounded-[2px] border border-[#f0ede6]/14 bg-[#121316]/80 p-5 transition-colors hover:border-[#ff4d00]"
+                >
+                  <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.14em] text-[#8a8984] uppercase">
+                    <span>{`${dict.projects.categories[project.category]} / ${project.year}`}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#ff4d00]" />
+                  </div>
+                  <p className="font-display mt-2 text-lg font-semibold text-[#f0ede6] transition-colors group-hover:text-[#ff4d00]">
+                    {project.title}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#8a8984]">
+                    {project.tagline}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {/* Share Bar */}
+        <section className="mt-14">
+          <ShareBar locale={locale} slug={post.slug} title={post.title} />
+        </section>
+
         {/* Restrained AS-IS Content & Code Disclaimer */}
-        <footer className="mt-16 border-t border-[#f0ede6]/12 pt-6">
+        <footer className="mt-8 pt-2">
           <div className="flex items-start gap-3 text-xs leading-relaxed text-[#8a8984]">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#8a8984]" />
             <p>

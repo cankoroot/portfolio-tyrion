@@ -1,10 +1,13 @@
 'use client';
 
 import * as React from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { ArrowRight, ArrowUpRight, Search } from 'lucide-react';
+import { ShaderImage } from '@/components/3d/ShaderImage';
+import { BookmarkButton } from '@/components/ui/BookmarkButton';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import { getDictionary, localizeHref } from '@/lib/i18n';
 import { cn, safeMediaPath } from '@/lib/utils';
@@ -20,6 +23,8 @@ const CATEGORIES: Array<ProjectCategory | 'ALL'> = [
   'CREATIVE_3D',
 ];
 
+const VALID_CATEGORY_SET = new Set<string>(CATEGORIES);
+
 export interface ProjectArchiveClientProps {
   locale: Locale;
   projects: LocalizedProject[];
@@ -29,12 +34,41 @@ export function ProjectArchiveClient({
   locale,
   projects,
 }: ProjectArchiveClientProps) {
-  const [selected, setSelected] = React.useState<ProjectCategory | 'ALL'>('ALL');
-  const [viewMode, setViewMode] = React.useState<'index' | 'split'>('index');
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const rawCategory = (searchParams.get('category') ?? 'ALL').toUpperCase();
+  const selected: ProjectCategory | 'ALL' = VALID_CATEGORY_SET.has(rawCategory)
+    ? (rawCategory as ProjectCategory | 'ALL')
+    : 'ALL';
+
+  const rawView = (searchParams.get('view') ?? 'index').toLowerCase();
+  const viewMode: 'index' | 'split' = rawView === 'split' ? 'split' : 'index';
+
   const [focusedId, setFocusedId] = React.useState<string | null>(
     projects[0]?.id ?? null
   );
   const dict = getDictionary(locale).projects;
+
+  const updateQuery = React.useCallback(
+    (nextCategory: ProjectCategory | 'ALL', nextView: 'index' | 'split') => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (nextCategory === 'ALL') {
+        params.delete('category');
+      } else {
+        params.set('category', nextCategory);
+      }
+      if (nextView === 'index') {
+        params.delete('view');
+      } else {
+        params.set('view', nextView);
+      }
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams]
+  );
 
   const filtered = React.useMemo(() => {
     if (selected === 'ALL') {
@@ -48,6 +82,9 @@ export function ProjectArchiveClient({
   const activeSplitCover = activeSplitProject
     ? safeMediaPath(activeSplitProject.coverImage)
     : null;
+  const activeSplitHref = activeSplitProject
+    ? localizeHref(locale, `/projeler/${encodeURIComponent(activeSplitProject.slug)}`)
+    : '';
 
   return (
     <div className="space-y-8">
@@ -67,7 +104,7 @@ export function ProjectArchiveClient({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setSelected(category)}
+                onClick={() => updateQuery(category, viewMode)}
                 className={cn(
                   'rounded-[2px] border px-3 py-1.5 font-mono text-[11px] tracking-[0.12em] uppercase transition-colors',
                   active
@@ -88,7 +125,7 @@ export function ProjectArchiveClient({
         >
           <button
             type="button"
-            onClick={() => setViewMode('index')}
+            onClick={() => updateQuery(selected, 'index')}
             aria-pressed={viewMode === 'index'}
             className={cn(
               'rounded-[1px] px-3 py-1 transition-colors',
@@ -101,7 +138,7 @@ export function ProjectArchiveClient({
           </button>
           <button
             type="button"
-            onClick={() => setViewMode('split')}
+            onClick={() => updateQuery(selected, 'split')}
             aria-pressed={viewMode === 'split'}
             className={cn(
               'rounded-[1px] px-3 py-1 transition-colors',
@@ -116,28 +153,38 @@ export function ProjectArchiveClient({
       </div>
 
       {filtered.length === 0 ? (
-        <p className="py-16 text-center font-mono text-xs text-[#8a8984] uppercase">
-          {dict.emptyState}
-        </p>
+        <EmptyState
+          code="INDEX // 0"
+          icon={Search}
+          title={dict.emptyState}
+          actionLabel={dict.resetFilters}
+          onAction={() => updateQuery('ALL', viewMode)}
+        />
       ) : viewMode === 'split' && activeSplitProject ? (
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="border-t border-[#f0ede6]/12 lg:col-span-5">
             {filtered.map((project, idx) => {
               const active = project.id === activeSplitProject.id;
+              const href = localizeHref(
+                locale,
+                `/projeler/${encodeURIComponent(project.slug)}`
+              );
               return (
-                <button
+                <div
                   key={project.id}
-                  type="button"
                   onMouseEnter={() => setFocusedId(project.id)}
                   onFocus={() => setFocusedId(project.id)}
-                  onClick={() => setFocusedId(project.id)}
-                  data-cursor="view"
                   className={cn(
-                    'flex w-full items-center justify-between border-b border-[#f0ede6]/12 py-5 text-left transition-colors',
+                    'flex w-full items-center justify-between gap-2 border-b border-[#f0ede6]/12 py-5 transition-colors',
                     active ? 'text-[#f0ede6]' : 'text-[#8a8984] hover:text-[#f0ede6]'
                   )}
                 >
-                  <span className="flex min-w-0 items-baseline gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setFocusedId(project.id)}
+                    data-cursor="view"
+                    className="flex min-w-0 flex-1 items-baseline gap-4 text-left"
+                  >
                     <span
                       className={cn(
                         'font-mono text-xs',
@@ -149,14 +196,24 @@ export function ProjectArchiveClient({
                     <span className="font-display truncate text-2xl font-medium tracking-[-0.025em] uppercase">
                       {project.title}
                     </span>
-                  </span>
-                  <ArrowUpRight
-                    className={cn(
-                      'h-4 w-4 shrink-0',
-                      active ? 'text-[#ff4d00]' : 'text-[#8a8984]/50'
-                    )}
-                  />
-                </button>
+                  </button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <BookmarkButton
+                      locale={locale}
+                      kind="project"
+                      slug={project.slug}
+                      title={project.title}
+                      href={href}
+                      compact
+                    />
+                    <ArrowUpRight
+                      className={cn(
+                        'h-4 w-4 shrink-0',
+                        active ? 'text-[#ff4d00]' : 'text-[#8a8984]/50'
+                      )}
+                    />
+                  </div>
+                </div>
               );
             })}
           </div>
@@ -167,21 +224,19 @@ export function ProjectArchiveClient({
               className="sticky top-28 overflow-hidden"
             >
               {activeSplitCover ? (
-                <div className="relative aspect-[16/9] w-full border-b border-[#f0ede6]/12 bg-[#0a0b0c]">
-                  <Image
-                    src={activeSplitCover}
-                    alt={activeSplitProject.title}
-                    fill
-                    sizes="(min-width: 1024px) 58vw, 100vw"
-                    className="object-cover"
-                  />
-                </div>
+                <ShaderImage
+                  src={activeSplitCover}
+                  alt={activeSplitProject.title}
+                  sizes="(min-width: 1024px) 58vw, 100vw"
+                  className="aspect-[16/9] w-full border-x-0 border-t-0"
+                />
               ) : null}
 
               <div className="space-y-5 p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tracking-[0.14em] text-[#8a8984] uppercase">
                   <span>
-                    {dict.categories[activeSplitProject.category]} / {activeSplitProject.year}
+                    {dict.categories[activeSplitProject.category]} /{' '}
+                    {activeSplitProject.year}
                   </span>
                   <span className="text-[#ff4d00]">{activeSplitProject.status}</span>
                 </div>
@@ -213,12 +268,21 @@ export function ProjectArchiveClient({
                   </div>
                 ) : null}
 
-                <Button asChild variant="primary" size="md">
-                  <Link href={localizeHref(locale, `/projeler/${encodeURIComponent(activeSplitProject.slug)}`)}>
-                    <span>{locale === 'tr' ? 'İncele' : 'Inspect'}</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button asChild variant="primary" size="md">
+                    <Link href={activeSplitHref}>
+                      <span>{locale === 'tr' ? 'İncele' : 'Inspect'}</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                  <BookmarkButton
+                    locale={locale}
+                    kind="project"
+                    slug={activeSplitProject.slug}
+                    title={activeSplitProject.title}
+                    href={activeSplitHref}
+                  />
+                </div>
               </div>
             </HardwareModule>
           </div>

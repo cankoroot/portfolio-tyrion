@@ -1,0 +1,524 @@
+{
+  "meta": {
+    "siteTitle": "Burak \"cankoroot\" Yaldız — Software Engineer",
+    "siteDescription": "Selected work, technical notes, and engineering changelog across systems architecture, full-stack web, and mobile.",
+    "localeLabel": "EN"
+  },
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "projects": "Projects",
+    "blog": "Writing",
+    "changelog": "Changelog",
+    "contact": "Contact",
+    "privacy": "Privacy",
+    "commandHint": "Search...",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "skipToContent": "Skip to content",
+    "switchLanguage": "TR",
+    "cv": "CV"
+  },
+  "hero": {
+    "eyebrow": "CARBON // 01 — ISTANBUL, TR",
+    "titleLine1": "Hard geometry,",
+    "titleLine2": "zero noise.",
+    "subtitle": "Measurable engineering across web, distributed backends, and mobile. Unvarnished surfaces, deterministic data paths, and real-time WebGL systems.",
+    "primaryCta": "Open index",
+    "secondaryCta": "Direct channel",
+    "availabilityLabel": "Status",
+    "scrollHint": "SCROLL ↓"
+  },
+  "about": {
+    "eyebrow": "01 / Profile",
+    "title": "Engineering approach & background",
+    "lead": "The quality of a software system is measured less by launch day than by how calmly it can be changed six months later.",
+    "paragraphs": [
+      "I primarily work across TypeScript, Next.js, PostgreSQL, Node.js, and Flutter. I prefer owning features end to end — from relational schema constraints and caching strategy down to interface choreography and CI/CD.",
+      "Every new dependency carries a long-term maintenance cost. When a problem can be solved cleanly with standard primitives and explicit contracts, I keep the abstraction shallow and readable."
+    ],
+    "principlesTitle": "Working principles",
+    "principles": [
+      {
+        "index": "01",
+        "title": "Data model first",
+        "body": "A well-normalized relational schema with explicit constraints eliminates dozens of defensive checks in application code."
+      },
+      {
+        "index": "02",
+        "title": "Security by default",
+        "body": "Input validation, least privilege, Row Level Security, and strict data minimization are architectural baselines, not patches."
+      },
+      {
+        "index": "03",
+        "title": "Legible & keyboard-first UI",
+        "body": "Clear typographic hierarchy, disciplined spacing, and responsive keyboard navigation come before ornament."
+      }
+    ],
+    "stackTitle": "Technical stack",
+    "stackGroups": [
+      {
+        "label": "Web & UI",
+        "items": [
+          "TypeScript",
+          "Next.js",
+          "React",
+          "Tailwind CSS",
+          "Three.js / R3F"
+        ]
+      },
+      {
+        "label": "Backend & Data",
+        "items": [
+          "PostgreSQL",
+          "Prisma",
+          "Node.js",
+          "Redis",
+          "REST / SSE"
+        ]
+      },
+      {
+        "label": "Mobile",
+        "items": [
+          "Flutter",
+          "Dart",
+          "React Native",
+          "Offline Sync",
+          "SQLite"
+        ]
+      },
+      {
+        "label": "Infra & Tooling",
+        "items": [
+          "Docker",
+          "Linux",
+          "GitHub Actions",
+          "OpenTelemetry",
+          "Vercel"
+        ]
+      }
+    ],
+    "experienceTitle": "Selected experience",
+    "timeline": [
+      {
+        "period": "2024 — Present",
+        "role": "Independent Software Engineer & Architect",
+        "org": "cankoroot Studio",
+        "note": "B2B SaaS dashboards, high-throughput PostgreSQL data models, and cross-platform mobile applications."
+      },
+      {
+        "period": "2022 — 2024",
+        "role": "Senior Full-Stack Engineer",
+        "org": "Kuzey Digital Systems",
+        "note": "Led the Next.js migration of a multi-tenant observability suite and reduced query latency by 60%."
+      },
+      {
+        "period": "2020 — 2022",
+        "role": "Software Developer (Mobile & API)",
+        "org": "Vela Technology",
+        "note": "Built an offline-first field operations app in Flutter along with a deterministic delta-sync protocol."
+      }
+    ]
+  },
+  "cursor": {
+    "view": "VIEW",
+    "read": "READ",
+    "copy": "COPY",
+    "copied": "COPIED",
+    "pulse": "PULSE",
+    "drag": "DRAG"
+  },
+  "projects": {
+    "eyebrow": "02 // SELECTED WORK",
+    "title": "Systems & products",
+    "description": "Schema decisions tested under load, measured latency budgets, and stripped-back operational interfaces.",
+    "viewAll": "Full index",
+    "allFilter": "All",
+    "categories": {
+      "FULLSTACK": "Full-Stack",
+      "SYSTEMS": "Systems",
+      "MOBILE": "Mobile",
+      "AI": "AI",
+      "CREATIVE_3D": "3D & Shader"
+    },
+    "viewModes": {
+      "index": "INDEX",
+      "split": "SPLIT"
+    },
+    "schematic": {
+      "title": "ARCHITECTURE SCHEMATIC",
+      "hint": "Click any node to inspect layer responsibilities",
+      "protocol": "PROTOCOL",
+      "role": "RESPONSIBILITY",
+      "metric": "TARGET / SLO"
+    },
+    "featuredLabel": "Featured",
+    "detailTitle": "Technical overview",
+    "architectureTitle": "Architecture notes",
+    "highlightsTitle": "Engineering calls",
+    "metricsTitle": "Metrics",
+    "techStackTitle": "Stack",
+    "yearLabel": "Year",
+    "statusLabel": "Status",
+    "liveLink": "Live system",
+    "sourceLink": "Source code",
+    "backToProjects": "Back to index",
+    "emptyState": "No published records match this category yet.",
+    "resetFilters": "Reset filter",
+    "expandCover": "Expand",
+    "adrTitle": "Architecture decision records (ADR)",
+    "adrLabels": {
+      "context": "CONTEXT",
+      "decision": "DECISION",
+      "tradeoff": "TRADE-OFF"
+    },
+    "relatedPosts": "Related writing",
+    "relatedReleases": "Related releases"
+  },
+  "blog": {
+    "eyebrow": "03 // WRITING & TELEGRAPH",
+    "title": "Technical notes & attributed briefs",
+    "description": "PostgreSQL internals, offline-first mobile sync, runtime security boundaries, and distilled ecosystem signals.",
+    "viewAll": "All dispatches",
+    "allFilter": "All",
+    "types": {
+      "ARTICLE": "Article",
+      "NEWS": "Telegraph"
+    },
+    "leadStory": "LEAD // DEEP DIVE",
+    "articlesLabel": "ARTICLES",
+    "telegraphLabel": "NEWS TELEGRAPH",
+    "readingTimeSuffix": "min",
+    "tocTitle": "On this page",
+    "sourceLabel": "Source",
+    "readSource": "Primary source",
+    "publishedLabel": "Published",
+    "backToBlog": "Back to index",
+    "copyCode": "Copy",
+    "copiedCode": "Copied",
+    "emptyState": "No published dispatches match this filter yet.",
+    "share": {
+      "label": "SHARE // CANONICAL LINK",
+      "copyLink": "Copy Link",
+      "copied": "Copied",
+      "shareX": "Share on X",
+      "shareLinkedIn": "Share on LinkedIn",
+      "toastCopied": "Canonical link copied to clipboard"
+    },
+    "resetFilters": "Reset filters",
+    "relatedProjects": "Related projects"
+  },
+  "changelog": {
+    "eyebrow": "04 / Changelog",
+    "title": "Development & learning log",
+    "description": "A chronological record of shipped updates, tooling improvements, bug fixes, and study notes.",
+    "viewAll": "Full log",
+    "allFilter": "All",
+    "types": {
+      "FEATURE": "Feature",
+      "IMPROVEMENT": "Improvement",
+      "FIX": "Fix",
+      "LEARNING": "Learning"
+    },
+    "emptyState": "No entries match this filter yet."
+  },
+  "contact": {
+    "eyebrow": "05 / Contact",
+    "title": "Start a technical conversation",
+    "description": "Reach out regarding architecture reviews, product builds, or engineering advisory using the form below or direct email.",
+    "directEmailLabel": "Direct email",
+    "locationLabel": "Location",
+    "responseTimeLabel": "Response time",
+    "responseTimeValue": "Usually within 1–2 business days",
+    "form": {
+      "nameLabel": "Full Name",
+      "namePlaceholder": "Your name",
+      "emailLabel": "Email",
+      "emailPlaceholder": "you@domain.com",
+      "subjectLabel": "Subject (optional)",
+      "subjectPlaceholder": "Project, advisory, or technical question",
+      "messageLabel": "Message",
+      "messagePlaceholder": "Briefly share scope, timeline, or technical context.",
+      "kvkkLabelPrefix": "I have read the ",
+      "kvkkLinkLabel": "Privacy & KVKK Notice",
+      "kvkkLabelSuffix": " and understand my details will be used solely to respond to this inquiry.",
+      "crossBorderLabel": "Optional (KVKK Art. 9): I explicitly consent to storage and processing on international hosting infrastructure (Supabase / Vercel).",
+      "submitIdle": "Send message",
+      "submitPending": "Sending...",
+      "successMessage": "Your message has been received. I will reply via the email address provided.",
+      "genericError": "Something went wrong while sending your message. Please try again shortly.",
+      "rateLimitError": "Too many requests in a short window. Please wait a few minutes and try again.",
+      "validationError": "Please review the highlighted fields and resubmit."
+    },
+    "validation": {
+      "nameMin": "Name must be at least 2 characters.",
+      "nameMax": "Name must be 80 characters or fewer.",
+      "emailInvalid": "Please enter a valid email address.",
+      "subjectMax": "Subject must be 120 characters or fewer.",
+      "messageMin": "Message must be at least 10 characters.",
+      "messageMax": "Message must be 2000 characters or fewer.",
+      "kvkkRequired": "Please acknowledge the privacy notice to continue.",
+      "honeypot": "Invalid form submission."
+    },
+    "tabs": {
+      "liveChat": "Live Line",
+      "classicForm": "Classic Form"
+    },
+    "socialBand": {
+      "eyebrow": "DIRECT CHANNELS",
+      "title": "Alternative contact lines",
+      "directEmail": "Send email",
+      "copyEmail": "Copy address",
+      "copiedEmail": "Copied"
+    }
+  },
+  "chat": {
+    "eyebrow": "LIVE LINE // REALTIME",
+    "title": "Direct engineering chat",
+    "subtitle": "Your session persists via a strictly scoped HttpOnly cookie. Attach images or documents up to 10 MB.",
+    "demoBadge": "DEMO MODE (MEMORY)",
+    "liveBadge": "LIVE REALTIME",
+    "visitorNameLabel": "Name / Handle (optional)",
+    "visitorNamePlaceholder": "Leave blank for auto alias",
+    "firstMessageLabel": "Opening message (optional)",
+    "firstMessagePlaceholder": "Share scope, architecture question, or context...",
+    "kvkkPrefix": "I have read the ",
+    "kvkkLinkLabel": "Privacy & KVKK Notice",
+    "kvkkSuffix": " and understand only the session cookie and message content are processed for live chat.",
+    "kvkkRequiredHint": "Please check the KVKK box before sending your first message.",
+    "directHumanBadge": "Direct Human Line",
+    "welcomeTitle": "You are talking directly to Burak.",
+    "welcomeSubtitle": "No AI bot here — your message lands straight in my inbox. Ask about projects, systems architecture, mobile builds, collaboration, or share a file.",
+    "quickPrompts": [
+      "New project / architecture discussion",
+      "Full-Stack / Mobile advisory",
+      "Quick hello & question"
+    ],
+    "scrollToBottom": "Scroll to bottom",
+    "startButton": "Start live session",
+    "startingButton": "Opening session...",
+    "composerPlaceholder": "Message Burak...",
+    "sendButton": "Send",
+    "attachFile": "Attach file",
+    "uploadingFile": "Uploading...",
+    "fileLimitHint": "PNG, JPG, WEBP, GIF, PDF, TXT, MD, ZIP — max 10 MB",
+    "archivedBanner": "This conversation is archived. Start a new session to send further messages.",
+    "newSessionButton": "Start new session",
+    "typingLabel": "Typing...",
+    "statusSent": "Sent",
+    "statusRead": "Read",
+    "emptyMessages": "Send your first message to begin.",
+    "errorGeneric": "Action could not be completed. Please try again.",
+    "errorFile": "File failed verification or exceeds the 10 MB limit."
+  },
+  "adminChat": {
+    "eyebrow": "ADMIN // LIVE INBOX",
+    "title": "Live Chat Console",
+    "filterAll": "All",
+    "filterOpen": "Open",
+    "filterArchived": "Archived",
+    "emptySessions": "No chat sessions match this filter.",
+    "selectPrompt": "Select a session on the left to inspect messages.",
+    "archiveAction": "Archive",
+    "reopenAction": "Reopen",
+    "deleteAction": "Hard delete",
+    "deleteConfirm": "Permanently delete this session, all messages, and attachments?",
+    "replyPlaceholder": "Write a reply to the visitor...",
+    "sendReply": "Reply",
+    "demoNotice": "Local demo mode active (Supabase env not configured). Supabase Auth is strictly enforced in production.",
+    "unreadLabel": "unread",
+    "signOut": "Sign out"
+  },
+  "privacy": {
+    "eyebrow": "Legal / Privacy",
+    "title": "Privacy & KVKK Notice",
+    "updatedLabel": "Last updated",
+    "versionLabel": "Policy version",
+    "sections": [
+      {
+        "heading": "1. Data Controller & Scope",
+        "body": [
+          "This notice explains how personal information submitted through the contact form and live chat (ChatSession / ChatMessage / chat-attachments) on cankoroot.dev is processed under Law No. 6698 (KVKK).",
+          "Data controller: Burak \"cankoroot\" Yaldız. For privacy inquiries, contact iletisim@cankoroot.dev."
+        ]
+      },
+      {
+        "heading": "2. Data Minimization & Essential Cookies",
+        "body": [
+          "Only name/alias, email (contact form), optional subject, message/chat content, and optional attachments are stored. Zero tracking/analytics cookies are used; only essential session cookies (cankoroot_chat_session HttpOnly/SameSite=Lax/1 year and Supabase Auth for /admin) are set.",
+          "Raw IP addresses and browser User-Agent strings are never persisted to the database. Transient abuse rate-limiting keeps only a salted one-way HMAC-SHA256 digest in server memory and evicts expired entries automatically."
+        ]
+      },
+      {
+        "heading": "3. Purpose & Retention",
+        "body": [
+          "Submitted information is processed solely to reply to your inquiry and coordinate potential collaboration. It is never sold or added to marketing lists.",
+          "Each contact record and live chat session (including cascaded messages and chat-attachments objects) is retained for 365 days (1 year) and permanently erased via hard-delete + Storage cleanup."
+        ]
+      },
+      {
+        "heading": "4. Cross-Border Infrastructure (2024 KVKK Art. 9 Reform)",
+        "body": [
+          "Database and hosting infrastructure may operate on international providers (Supabase / Vercel). The optional, never-pre-checked consent checkbox is separate from this notice and captures incidental explicit consent (Art. 9/6-a) only; at permanent/regular production scale, Standard Contractual Clauses (SCC) notified to the Authority within 5 business days or domestic hosting govern transfers. Direct mailto: remains available beside the form."
+        ]
+      },
+      {
+        "heading": "5. Your Rights & Requests",
+        "body": [
+          "Under KVKK Article 11 you may submit identity-verified requests to iletisim@cankoroot.dev pursuant to the Communiqué on Applications to Data Controllers; valid inquiries are answered free of charge within 30 days (Art. 14 complaint right reserved)."
+        ]
+      }
+    ]
+  },
+  "commandPalette": {
+    "placeholder": "Search pages, projects, or writing...",
+    "empty": "No matching results found.",
+    "groups": {
+      "navigation": "Navigation",
+      "projects": "Projects",
+      "posts": "Writing",
+      "changelog": "Changelog",
+      "actions": "Quick Actions"
+    },
+    "switchToOtherLocale": "Switch language to Turkish (TR)",
+    "copyEmail": "Copy email address",
+    "emailCopied": "Email copied to clipboard"
+  },
+  "footer": {
+    "rights": "All rights reserved.",
+    "builtWith": "Built with Next.js, TypeScript, Tailwind CSS, and Prisma.",
+    "navigationTitle": "Index",
+    "socialTitle": "Links",
+    "legalLink": "Privacy & KVKK",
+    "statusText": "Istanbul · UTC+3"
+  },
+  "notFound": {
+    "code": "404",
+    "title": "Page not found",
+    "description": "The requested route may have moved, been removed, or been mistyped.",
+    "backHome": "Back to home"
+  },
+  "admin": {
+    "eyebrow": "Admin / Restricted Area",
+    "title": "Administration console is currently locked",
+    "notice": "Supabase Auth session verification is not connected yet, so all administrative actions fail closed by default (HTTP 401).",
+    "statusLabel": "Authentication status",
+    "statusValue": "Disconnected (401)",
+    "backHome": "Return to site"
+  },
+  "lab": {
+    "architecture": {
+      "eyebrow": "ENGINEERING LAB // INTERACTIVE ARCHITECTURE",
+      "title": "System topology",
+      "hint": "Hover or click any node to inspect layer responsibilities.",
+      "protocol": "PROTOCOL",
+      "role": "RESPONSIBILITY",
+      "metric": "TELEMETRY / SLO",
+      "interactiveHint": "Pan or zoom the graph canvas to inspect connections"
+    },
+    "playground": {
+      "eyebrow": "LIVE SANDBOX",
+      "title": "Interactive simulator",
+      "configLabel": "LIVE CONFIGURATION",
+      "reset": "Reset",
+      "replay": "Replay",
+      "simulationNotice": "Representative client-side simulation — AS-IS (no real backend calls or production load).",
+      "presets": {
+        "motion": "Motion Spring",
+        "queue": "Skip Locked Queue",
+        "sync": "Delta Sync",
+        "shader": "GLSL Wave"
+      }
+    },
+    "terminal": {
+      "title": "CANKOROOT // SHELL",
+      "hint": "Type help for commands · Tab autocomplete · Escape to exit",
+      "placeholder": "enter command...",
+      "close": "Close",
+      "unknownCommand": "Unknown command. Type help for available commands.",
+      "blockedPath": "Access is restricted to public portfolio routes."
+    },
+    "simulationNotice": "Representative client-side simulation — AS-IS",
+    "perfHud": {
+      "title": "PERF // HUD",
+      "close": "Close telemetry HUD",
+      "webglActive": "ACTIVE",
+      "webglPaused": "PAUSED"
+    }
+  },
+  "shortcuts": {
+    "title": "Keyboard Shortcuts",
+    "eyebrow": "COMMAND REFERENCE",
+    "close": "Close",
+    "groups": {
+      "navigation": "Navigation",
+      "tools": "Tools & Overlays",
+      "general": "General"
+    },
+    "items": {
+      "commandPalette": "Open command palette",
+      "terminal": "Toggle interactive terminal",
+      "shortcuts": "Open shortcuts reference",
+      "bookmarks": "Open reading list",
+      "escape": "Close active dialog or overlay",
+      "goHome": "Go to home",
+      "goProjects": "Go to projects index",
+      "goBlog": "Go to writing archive",
+      "goContact": "Go to contact line"
+    }
+  },
+  "now": {
+    "eyebrow": "00 // NOW",
+    "title": "Current focus",
+    "activeProject": "Active Project",
+    "reading": "Reading",
+    "learning": "Exploring",
+    "statusNote": "Status Note",
+    "updatedAt": "Last updated",
+    "openProject": "View project",
+    "progressLabel": "Progress"
+  },
+  "bookmarks": {
+    "save": "Save",
+    "saved": "Saved",
+    "openDrawer": "Reading List",
+    "drawerTitle": "Reading List",
+    "drawerEyebrow": "LOCAL COLLECTION",
+    "emptyTitle": "No saved items yet",
+    "emptyBody": "Save projects or articles locally in your browser to revisit them later.",
+    "remove": "Remove",
+    "clearAll": "Clear all",
+    "countSuffix": "items",
+    "localOnlyNote": "This list stays strictly in your browser localStorage and is never transmitted."
+  },
+  "cv": {
+    "eyebrow": "CURRICULUM VITAE // PUBLIC EDITION",
+    "title": "Burak \"cankoroot\" Yaldız",
+    "subtitle": "Software Engineer — Systems Architecture, Full-Stack Web & Mobile",
+    "printButton": "PDF / Print",
+    "summaryTitle": "Summary",
+    "experienceTitle": "Experience & Production Systems",
+    "skillsTitle": "Technical Capabilities",
+    "educationTitle": "Education & Certifications",
+    "contactTitle": "Public Contact",
+    "publicNote": "Public professional summary only (contains no personal ID, home address, or phone number)."
+  },
+  "statusBar": {
+    "coding": "Coding",
+    "available": "Available",
+    "afk": "AFK",
+    "istanbul": "Istanbul"
+  },
+  "errors": {
+    "notFoundEyebrow": "ERR // 0x404",
+    "notFoundTitle": "ROUTE NOT FOUND",
+    "notFoundDescription": "The requested path does not exist in the public directory tree or has moved.",
+    "notFoundHint": "Tip: Open the terminal and run \"cd /\" or \"ls\".",
+    "errorEyebrow": "ERR // 0x500",
+    "errorTitle": "UNEXPECTED RUNTIME ERROR",
+    "errorDescription": "An unexpected error occurred while rendering this view.",
+    "retry": "Try again",
+    "backHome": "Back to home",
+    "openTerminal": "Open terminal"
+  }
+}

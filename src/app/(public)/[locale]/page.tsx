@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight, ArrowUpRight, Cpu, Globe, Smartphone } from 'lucide-react';
-import { MonolithStageWrapper } from '@/components/3d/MonolithStageWrapper';
+import { KineticHeading } from '@/components/animations/KineticHeading';
 import { KineticTicker } from '@/components/animations/KineticTicker';
 import { Magnetic } from '@/components/animations/Magnetic';
 import { MaskedText } from '@/components/animations/MaskedText';
@@ -10,6 +10,7 @@ import { ProjectIndexPortal } from '@/components/projects/ProjectIndexPortal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { HardwareModule } from '@/components/ui/hardware-module';
+import { NowWidget } from '@/components/ui/NowWidget';
 import { SectionHeader } from '@/components/ui/section-header';
 import { getDictionary, isValidLocale, localizeHref } from '@/lib/i18n';
 import { getChangelogs, getPosts, getProjects } from '@/lib/repositories';
@@ -94,12 +95,10 @@ export default async function HomePage({
 
   return (
     <div className="relative">
-      {/* Persistent scroll-choreographed GLSL Carbon Monolith */}
-      <MonolithStageWrapper />
-
-      {/* ACT 0 — Unobstructed Full-Viewport Hero (NO dark gradient curtain!) */}
+      {/* ACT 0 — Unobstructed Full-Viewport Hero (persistent 3D stage lives in layout) */}
       <section
         data-cursor="pulse"
+        data-atmosphere="carbon"
         className="relative z-10 flex min-h-[100svh] w-full flex-col justify-between px-4 pb-8 pt-28 sm:px-6 lg:px-8"
       >
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between font-mono text-[10px] tracking-[0.18em] text-[#8a8984] uppercase sm:text-[11px]">
@@ -115,12 +114,16 @@ export default async function HomePage({
             <p className="mb-5 font-mono text-[11px] tracking-[0.18em] text-[#ff4d00] uppercase">
               {`BURAK "${SITE_CONFIG.handle.toUpperCase()}" YALDIZ // ISTANBUL, TR`}
             </p>
-            <h1 className="font-display text-[clamp(3.3rem,9.5vw,9.2rem)] font-medium leading-[0.92] tracking-[-0.045em] text-[#f0ede6] uppercase">
+            <KineticHeading
+              as="h1"
+              intensity={0.8}
+              className="font-display text-[clamp(3.3rem,9.5vw,9.2rem)] font-medium leading-[0.92] tracking-[-0.045em] text-[#f0ede6] uppercase"
+            >
               <MaskedText
                 immediate
                 lines={[dict.hero.titleLine1, dict.hero.titleLine2]}
               />
-            </h1>
+            </KineticHeading>
             <p className="mt-7 max-w-lg text-sm leading-relaxed text-[#f0ede6]/80 sm:text-base">
               {dict.hero.subtitle}
             </p>
@@ -159,6 +162,7 @@ export default async function HomePage({
       {/* ACT 01 // — Profile & Engineering Focus */}
       <section
         id="profile"
+        data-atmosphere="engineering"
         className="relative z-10 border-t border-[#f0ede6]/12 bg-[#0a0b0c]/74 backdrop-blur-[2px]"
       >
         <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-28 lg:px-8">
@@ -229,7 +233,10 @@ export default async function HomePage({
       </div>
 
       {/* ACT 02 // — Selected Work (Frameless Typography Index + Preview Portal) */}
-      <section className="relative z-10 bg-[#0a0b0c]/78">
+      <section
+        data-atmosphere="systems"
+        className="relative z-10 bg-[#0a0b0c]/78"
+      >
         <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-28 lg:px-8">
           <Reveal>
             <SectionHeader
@@ -248,7 +255,10 @@ export default async function HomePage({
       </section>
 
       {/* ACT 03 // — Editorial Lead Story + Articles & News Telegraph */}
-      <section className="relative z-10 border-t border-[#f0ede6]/12 bg-[#0a0b0c]/82">
+      <section
+        data-atmosphere="writing"
+        className="relative z-10 border-t border-[#f0ede6]/12 bg-[#0a0b0c]/82"
+      >
         <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-28 lg:px-8">
           <Reveal>
             <SectionHeader
@@ -353,8 +363,22 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* ACT 04 // — Compact Engineering Git-Log Preview */}
-      <section className="relative z-10 border-t border-[#f0ede6]/12 bg-[#0a0b0c]/88">
+      {/* ACT 04 // — Now Snapshot & Compact Engineering Git-Log Preview */}
+      <section
+        data-atmosphere="signal"
+        className="relative z-10 border-t border-[#f0ede6]/12 bg-[#0a0b0c]/86"
+      >
+        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+          <Reveal>
+            <NowWidget locale={locale} />
+          </Reveal>
+        </div>
+      </section>
+
+      <section
+        data-atmosphere="engineering"
+        className="relative z-10 border-t border-[#f0ede6]/12 bg-[#0a0b0c]/88"
+      >
         <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-28 lg:px-8">
           <Reveal>
             <SectionHeader

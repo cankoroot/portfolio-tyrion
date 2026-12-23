@@ -44,12 +44,8 @@ export function CustomCursor({ locale }: { locale: Locale }) {
   const y = useSpring(rawY, { stiffness: 520, damping: 38, mass: 0.25 });
   const [badgeText, setBadgeText] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    if (!enabled) {
-      return;
-    }
-
-    const resolveLabel = (el: Element | null): string | null => {
+  const resolveLabel = React.useCallback(
+    (el: Element | null): string | null => {
       const target = el?.closest('[data-cursor]');
       if (!target) return null;
       const mode = target.getAttribute('data-cursor')?.toLowerCase();
@@ -69,7 +65,14 @@ export function CustomCursor({ locale }: { locale: Locale }) {
         default:
           return mode ? mode.toUpperCase() : null;
       }
-    };
+    },
+    [labels]
+  );
+
+  React.useEffect(() => {
+    if (!enabled) {
+      return;
+    }
 
     const onMove = (event: MouseEvent) => {
       if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) {
@@ -79,8 +82,9 @@ export function CustomCursor({ locale }: { locale: Locale }) {
       rawY.set(event.clientY);
       opacity.set(1);
 
-      const topEl = document.elementFromPoint(event.clientX, event.clientY);
-      const nextLabel = resolveLabel(topEl instanceof Element ? topEl : null);
+      const nextLabel = resolveLabel(
+        event.target instanceof Element ? event.target : null
+      );
       setBadgeText((prev) => (prev === nextLabel ? prev : nextLabel));
     };
 
@@ -95,7 +99,7 @@ export function CustomCursor({ locale }: { locale: Locale }) {
       window.removeEventListener('mousemove', onMove);
       document.removeEventListener('mouseleave', onLeave);
     };
-  }, [enabled, rawX, rawY, opacity, labels]);
+  }, [enabled, rawX, rawY, opacity, resolveLabel]);
 
   if (!enabled) {
     return null;

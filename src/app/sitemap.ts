@@ -8,6 +8,7 @@ const STATIC_PATHS = [
   '/projeler',
   '/blog',
   '/gunluk',
+  '/cv',
   '/iletisim',
   '/gizlilik',
 ];

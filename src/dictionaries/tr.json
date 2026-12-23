@@ -1,0 +1,524 @@
+{
+  "meta": {
+    "siteTitle": "Burak \"cankoroot\" Yaldız — Yazılım Mühendisi",
+    "siteDescription": "Sistem mimarisi, full-stack web ve mobil geliştirme üzerine çalışmalar, teknik yazılar ve gelişim günlüğü.",
+    "localeLabel": "TR"
+  },
+  "nav": {
+    "home": "Ana Sayfa",
+    "about": "Hakkımda",
+    "projects": "Projeler",
+    "blog": "Yazılar",
+    "changelog": "Günlük",
+    "contact": "İletişim",
+    "privacy": "Gizlilik",
+    "commandHint": "Ara...",
+    "openMenu": "Menüyü aç",
+    "closeMenu": "Menüyü kapat",
+    "skipToContent": "İçeriğe geç",
+    "switchLanguage": "EN",
+    "cv": "CV"
+  },
+  "hero": {
+    "eyebrow": "CARBON // 01 — İSTANBUL, TR",
+    "titleLine1": "Sert mimari,",
+    "titleLine2": "sıfır gürültü.",
+    "subtitle": "Web, sistem mimarisi ve mobilde hesaplanabilir mühendislik. Gösterişsiz yüzeyler, deterministik veri yolları ve gerçek zamanlı WebGL sistemleri.",
+    "primaryCta": "Projeleri aç",
+    "secondaryCta": "İletişim kanalı",
+    "availabilityLabel": "Durum",
+    "scrollHint": "KAYDIR ↓"
+  },
+  "about": {
+    "eyebrow": "01 / Profil",
+    "title": "Mühendislik yaklaşımı ve deneyim",
+    "lead": "Bir yazılım ürününün değeri, lansman günündeki görünümünden çok altı ay sonra ne kadar rahat değiştirilebildiğiyle ölçülür.",
+    "paragraphs": [
+      "Ağırlıklı olarak TypeScript, Next.js, PostgreSQL, Node.js ve Flutter ekosistemlerinde çalışıyorum. Şema tasarımından önbellek stratejisine, arayüz mikro-etkileşimlerinden CI/CD boru hatlarına kadar ürünün uçtan uca sorumluluğunu almayı tercih ediyorum.",
+      "Her yeni bağımlılığı uzun vadeli bir bakım maliyeti olarak görüyorum. Standart kütüphanelerle ve temiz veri sözleşmeleriyle çözülebilen problemleri gereksiz soyutlamalara boğmadan, yalın ve okunabilir tutuyorum."
+    ],
+    "principlesTitle": "Çalışma ilkeleri",
+    "principles": [
+      {
+        "index": "01",
+        "title": "Önce veri modeli",
+        "body": "İyi kurgulanmış bir ilişkisel şema ve net kısıtlamalar, uygulama katmanındaki onlarca savunmacı kontrolü ortadan kaldırır."
+      },
+      {
+        "index": "02",
+        "title": "Varsayılan olarak güvenlik",
+        "body": "Girdi doğrulama, en az yetki ilkesi, RLS politikaları ve kişisel veri minimizasyonu sonradan eklenen yamalar değil, mimarinin parçasıdır."
+      },
+      {
+        "index": "03",
+        "title": "Sade ve erişilebilir arayüz",
+        "body": "Okunabilir tipografi, dengeli boşluk kullanımı ve klavye ile rahat gezilebilirlik her projede önceliklidir."
+      }
+    ],
+    "stackTitle": "Teknik yığın",
+    "stackGroups": [
+      {
+        "label": "Web & Arayüz",
+        "items": [
+          "TypeScript",
+          "Next.js",
+          "React",
+          "Tailwind CSS",
+          "Three.js / R3F"
+        ]
+      },
+      {
+        "label": "Arka Uç & Veri",
+        "items": [
+          "PostgreSQL",
+          "Prisma",
+          "Node.js",
+          "Redis",
+          "REST / SSE"
+        ]
+      },
+      {
+        "label": "Mobil",
+        "items": [
+          "Flutter",
+          "Dart",
+          "React Native",
+          "Offline Sync",
+          "SQLite"
+        ]
+      },
+      {
+        "label": "Altyapı & Araçlar",
+        "items": [
+          "Docker",
+          "Linux",
+          "GitHub Actions",
+          "OpenTelemetry",
+          "Vercel"
+        ]
+      }
+    ],
+    "experienceTitle": "Seçilmiş deneyim",
+    "timeline": [
+      {
+        "period": "2024 — Günümüz",
+        "role": "Bağımsız Yazılım Mühendisi & Mimar",
+        "org": "cankoroot Studio",
+        "note": "B2B SaaS panelleri, yüksek hacimli PostgreSQL veri modelleri ve çapraz platform mobil uygulamalar."
+      },
+      {
+        "period": "2022 — 2024",
+        "role": "Kıdemli Full-Stack Mühendis",
+        "org": "Kuzey Dijital Sistemler",
+        "note": "Çok kiracılı gözlemlenebilirlik platformunun Next.js göçü ve sorgu gecikmelerinde %60 iyileşme."
+      },
+      {
+        "period": "2020 — 2022",
+        "role": "Yazılım Geliştirici (Mobil & API)",
+        "org": "Vela Teknoloji",
+        "note": "Çevrimdışı öncelikli saha operasyon uygulamasının Flutter ile sıfırdan geliştirilmesi ve eşitleme protokolü."
+      }
+    ]
+  },
+  "cursor": {
+    "view": "İNCELE",
+    "read": "OKU",
+    "copy": "KOPYALA",
+    "copied": "KOPYALANDI",
+    "pulse": "PULSE",
+    "drag": "SÜRÜKLE"
+  },
+  "projects": {
+    "eyebrow": "02 // SEÇİLİ İŞLER",
+    "title": "Sistemler ve ürünler",
+    "description": "Üretim baskısı altında doğrulanmış şema kararları, ölçülmüş gecikme metrikleri ve sadeleştirilmiş arayüzler.",
+    "viewAll": "Tüm dizin",
+    "allFilter": "Tümü",
+    "categories": {
+      "FULLSTACK": "Full-Stack",
+      "SYSTEMS": "Sistem",
+      "MOBILE": "Mobil",
+      "AI": "Yapay Zekâ",
+      "CREATIVE_3D": "3D & Shader"
+    },
+    "viewModes": {
+      "index": "INDEX",
+      "split": "SPLIT"
+    },
+    "schematic": {
+      "title": "MİMARİ ŞEMA",
+      "hint": "Düğümlere tıklayarak katman detaylarını incele",
+      "protocol": "PROTOKOL",
+      "role": "SORUMLULUK",
+      "metric": "HEDEF / SLO"
+    },
+    "featuredLabel": "Öne Çıkan",
+    "detailTitle": "Teknik özet",
+    "architectureTitle": "Mimari notlar",
+    "highlightsTitle": "Mühendislik kararları",
+    "metricsTitle": "Ölçümler",
+    "techStackTitle": "Yığın",
+    "yearLabel": "Yıl",
+    "statusLabel": "Durum",
+    "liveLink": "Canlı sistem",
+    "sourceLink": "Kaynak kod",
+    "backToProjects": "Dizine dön",
+    "emptyState": "Bu kategoride henüz yayınlanmış kayıt yok.",
+    "resetFilters": "Filtreyi sıfırla",
+    "expandCover": "Büyüt",
+    "adrTitle": "Mimari karar kayıtları (ADR)",
+    "adrLabels": {
+      "context": "BAĞLAM",
+      "decision": "KARAR",
+      "tradeoff": "ÖDÜNLEŞİM"
+    },
+    "relatedPosts": "İlgili yazılar",
+    "relatedReleases": "İlgili sürümler"
+  },
+  "blog": {
+    "eyebrow": "03 // YAZILAR & TELGRAF",
+    "title": "Teknik notlar ve kaynaklı özetler",
+    "description": "PostgreSQL iç mekanikleri, çevrimdışı mobil eşitleme, güvenlik sınırları ve ekosistemden damıtılmış sinyaller.",
+    "viewAll": "Tüm yayınlar",
+    "allFilter": "Tümü",
+    "types": {
+      "ARTICLE": "Makale",
+      "NEWS": "Telgraf / Haber"
+    },
+    "leadStory": "MANŞET // DERİN İNCELEME",
+    "articlesLabel": "MAKALELER",
+    "telegraphLabel": "HABER TELGRAFI",
+    "readingTimeSuffix": "dk",
+    "tocTitle": "İçindekiler",
+    "sourceLabel": "Kaynak",
+    "readSource": "Birincil kaynak",
+    "publishedLabel": "Yayın",
+    "backToBlog": "Yayına dön",
+    "copyCode": "Kopyala",
+    "copiedCode": "Kopyalandı",
+    "emptyState": "Bu filtreye uyan yayınlanmış kayıt bulunmuyor.",
+    "share": {
+      "label": "PAYLAŞIM // KANONİK BAĞLANTI",
+      "copyLink": "Linki Kopyala",
+      "copied": "Kopyalandı",
+      "shareX": "X'te Paylaş",
+      "shareLinkedIn": "LinkedIn'de Paylaş",
+      "toastCopied": "Kanonik bağlantı panoya kopyalandı"
+    },
+    "resetFilters": "Filtreleri sıfırla",
+    "relatedProjects": "İlgili projeler"
+  },
+  "changelog": {
+    "eyebrow": "04 / Gelişim Günlüğü",
+    "title": "Değişiklik ve öğrenim kayıtları",
+    "description": "Sitede, araç setimde ve günlük mühendislik çalışmalarımda kaydedilen teknik adımlar.",
+    "viewAll": "Tüm kayıtlar",
+    "allFilter": "Tümü",
+    "types": {
+      "FEATURE": "Özellik",
+      "IMPROVEMENT": "İyileştirme",
+      "FIX": "Düzeltme",
+      "LEARNING": "Öğrenim"
+    },
+    "emptyState": "Bu türde henüz kayıt bulunmuyor."
+  },
+  "contact": {
+    "eyebrow": "05 / İletişim",
+    "title": "Bir proje veya teknik konu üzerine konuşalım",
+    "description": "Mimari inceleme, ürün geliştirme ya da teknik danışmanlık talepleriniz için formu doldurabilir veya doğrudan e-posta gönderebilirsiniz.",
+    "directEmailLabel": "Doğrudan e-posta",
+    "locationLabel": "Konum",
+    "responseTimeLabel": "Tahmini dönüş",
+    "responseTimeValue": "Genellikle 1–2 iş günü",
+    "form": {
+      "nameLabel": "Ad Soyad",
+      "namePlaceholder": "Adınız ve soyadınız",
+      "emailLabel": "E-posta",
+      "emailPlaceholder": "ornek@alanadi.com",
+      "subjectLabel": "Konu (isteğe bağlı)",
+      "subjectPlaceholder": "Proje, danışmanlık veya teknik soru",
+      "messageLabel": "Mesaj",
+      "messagePlaceholder": "Kapsam, zaman planı veya teknik bağlamdan kısaca bahsedin.",
+      "kvkkLabelPrefix": "",
+      "kvkkLinkLabel": "KVKK Aydınlatma Metni",
+      "kvkkLabelSuffix": "’ni okudum; paylaştığım bilgilerin yalnızca talebimi yanıtlamak amacıyla işleneceğini anlıyorum.",
+      "crossBorderLabel": "İsteğe bağlı (KVKK m.9): Mesajımın yurt dışında barındırılan altyapıda (Supabase / Vercel) saklanmasına ve işlenmesine açık rıza veriyorum.",
+      "submitIdle": "Mesajı gönder",
+      "submitPending": "Gönderiliyor...",
+      "successMessage": "Mesajınız alındı. En kısa sürede belirttiğiniz e-posta adresi üzerinden dönüş yapacağım.",
+      "genericError": "Mesaj gönderilirken beklenmeyen bir sorun oluştu. Lütfen daha sonra tekrar deneyin.",
+      "rateLimitError": "Kısa süre içinde çok fazla istek gönderildi. Lütfen birkaç dakika bekleyip tekrar deneyin.",
+      "validationError": "Lütfen işaretli alanları kontrol ederek tekrar gönderin."
+    },
+    "validation": {
+      "nameMin": "Ad en az 2 karakter olmalıdır.",
+      "nameMax": "Ad en fazla 80 karakter olabilir.",
+      "emailInvalid": "Geçerli bir e-posta adresi girin.",
+      "subjectMax": "Konu en fazla 120 karakter olabilir.",
+      "messageMin": "Mesaj en az 10 karakter olmalıdır.",
+      "messageMax": "Mesaj en fazla 2000 karakter olabilir.",
+      "kvkkRequired": "Devam etmek için aydınlatma metnini onaylamanız gerekir.",
+      "honeypot": "Geçersiz form gönderimi."
+    },
+    "tabs": {
+      "liveChat": "Canlı Hat",
+      "classicForm": "Klasik Form"
+    },
+    "socialBand": {
+      "eyebrow": "DOĞRUDAN KANALLAR",
+      "title": "Diğer iletişim hatları",
+      "directEmail": "E-posta gönder",
+      "copyEmail": "Adresi kopyala",
+      "copiedEmail": "Kopyalandı"
+    }
+  },
+  "chat": {
+    "eyebrow": "CANLI HAT // ANLIK",
+    "title": "Doğrudan teknik sohbet",
+    "subtitle": "HttpOnly anonim oturum çereziyle sohbet geçmişiniz tarayıcınızda korunur. En fazla 10 MB görsel veya belge ekleyebilirsiniz.",
+    "demoBadge": "DEMO MODU (BELLEK)",
+    "liveBadge": "CANLI REALTIME",
+    "visitorNameLabel": "Ad / Takma ad (isteğe bağlı)",
+    "visitorNamePlaceholder": "Boş bırakırsanız otomatik atanır",
+    "firstMessageLabel": "İlk mesaj (isteğe bağlı)",
+    "firstMessagePlaceholder": "Proje, mimari soru veya kapsamdan bahsedin...",
+    "kvkkPrefix": "",
+    "kvkkLinkLabel": "KVKK Aydınlatma Metni",
+    "kvkkSuffix": "’ni okudum; canlı sohbet için yalnızca oturum çerezi ve mesaj içeriğimin işleneceğini anlıyorum.",
+    "kvkkRequiredHint": "İlk mesajı göndermek için önce KVKK kutusunu onaylayın.",
+    "directHumanBadge": "Doğrudan İnsan İletişimi",
+    "welcomeTitle": "Doğrudan Burak ile konuşuyorsun.",
+    "welcomeSubtitle": "Karşında bir yapay zeka botu yok — mesajın doğrudan bana düşer. Proje, sistem mimarisi, mobil geliştirme veya iş birliği hakkında yazabilir ya da dosya paylaşabilirsin.",
+    "quickPrompts": [
+      "Yeni proje / mimari görüşmesi",
+      "Full-Stack / Mobil danışmanlık",
+      "Kısa bir merhaba & soru"
+    ],
+    "scrollToBottom": "En alta kaydır",
+    "startButton": "Canlı sohbeti başlat",
+    "startingButton": "Oturum açılıyor...",
+    "composerPlaceholder": "Burak'a mesaj yazın...",
+    "sendButton": "Gönder",
+    "attachFile": "Dosya ekle",
+    "uploadingFile": "Yükleniyor...",
+    "fileLimitHint": "PNG, JPG, WEBP, GIF, PDF, TXT, MD, ZIP — maks. 10 MB",
+    "archivedBanner": "Bu konuşma arşivlendi. Yeni bir mesaj göndermek için yeni oturum başlatabilirsiniz.",
+    "newSessionButton": "Yeni sohbet başlat",
+    "typingLabel": "Yazıyor...",
+    "statusSent": "İletildi",
+    "statusRead": "Okundu",
+    "emptyMessages": "İlk mesajınızı yazarak konuşmayı başlatın.",
+    "errorGeneric": "İşlem tamamlanamadı. Lütfen tekrar deneyin.",
+    "errorFile": "Dosya doğrulanamadı veya 10 MB sınırını aşıyor."
+  },
+  "adminChat": {
+    "eyebrow": "ADMIN // CANLI GELEN KUTUSU",
+    "title": "Canlı Sohbet Konsolu",
+    "filterAll": "Tümü",
+    "filterOpen": "Açık",
+    "filterArchived": "Arşiv",
+    "emptySessions": "Gösterilecek sohbet oturumu yok.",
+    "selectPrompt": "Mesajları görmek için soldan bir oturum seçin.",
+    "archiveAction": "Arşivle",
+    "reopenAction": "Yeniden aç",
+    "deleteAction": "Kalıcı sil",
+    "deleteConfirm": "Bu oturum, tüm mesajlar ve ek dosyalar kalıcı olarak silinecek. Onaylıyor musunuz?",
+    "replyPlaceholder": "Ziyaretçiye yanıt yazın...",
+    "sendReply": "Yanıtla",
+    "demoNotice": "Yerel demo modu aktif (Supabase env tanımlı değil). Üretimde Supabase Auth zorunludur.",
+    "unreadLabel": "okunmamış",
+    "signOut": "Çıkış"
+  },
+  "privacy": {
+    "eyebrow": "Yasal / KVKK",
+    "title": "Gizlilik ve Aydınlatma Metni",
+    "updatedLabel": "Son güncelleme",
+    "versionLabel": "Metin sürümü",
+    "sections": [
+      {
+        "heading": "1. Veri Sorumlusu ve Kapsam",
+        "body": [
+          "Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında cankoroot.dev iletişim formu ve canlı sohbet (ChatSession / ChatMessage / chat-attachments) verilerinin işlenmesine ilişkin bilgi verir.",
+          "Veri sorumlusu: Burak \"cankoroot\" Yaldız. Başvurularınız için doğrudan iletisim@cankoroot.dev adresini kullanabilirsiniz."
+        ]
+      },
+      {
+        "heading": "2. İşlenen Veriler ve Çerezler",
+        "body": [
+          "Yalnızca ad/takma ad, e-posta (formda), isteğe bağlı konu, mesaj/sohbet içeriği ve isteğe bağlı dosya ekleri işlenir. Reklam/analitik izleme çerezi yoktur; yalnızca zorunlu teknik çerezler (cankoroot_chat_session HttpOnly/SameSite=Lax/1 yıl ve /admin için Supabase Auth) kullanılır.",
+          "Ham IP adresi veya tarayıcı User-Agent bilgisi veritabanına kaydedilmez. Kötüye kullanımı önlemek amacıyla uygulanan geçici istek sınırlaması yalnızca sunucu belleğinde tuz eklenmiş tek yönlü HMAC-SHA256 özeti ile tutulur ve otomatik olarak temizlenir."
+        ]
+      },
+      {
+        "heading": "3. İşleme Amacı ve Saklama Süresi",
+        "body": [
+          "Paylaşılan bilgiler yalnızca tarafınıza dönüş yapmak ve proje veya iletişim talebinizi yönetmek amacıyla işlenir. Pazarlama listelerine eklenmez ve üçüncü taraflara satılmaz.",
+          "Her iletişim kaydı ve canlı sohbet oturumu (bağlı mesajlar ve chat-attachments ekleri dahil) 365 gün (1 yıl) sonunda veya admin kalıcı silme (hard-delete + Storage temizliği) ile yok edilir."
+        ]
+      },
+      {
+        "heading": "4. Yurt Dışı Aktarım (2024 KVKK m.9 Reformu)",
+        "body": [
+          "Veritabanı ve barındırma altyapısı yurt dışında (Supabase / Vercel) çalışabilir. Formdaki açık rıza kutusu aydınlatmadan ayrı, isteğe bağlı ve ön-işaretsiz olup yalnızca arızi açık rıza (m.9/6-a) beyanı içindir; kalıcı/düzenli ölçekte 5 iş günü içinde KVKK Kurumu’na bildirilen Standart Sözleşme (SCC) veya yurt içi barındırma esas alınır. Dilerseniz yandaki mailto: kanalını kullanabilirsiniz."
+        ]
+      },
+      {
+        "heading": "5. Haklarınız ve Başvuru",
+        "body": [
+          "KVKK m.11 kapsamındaki haklarınıza ilişkin başvurularınızı Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ uyarınca iletisim@cankoroot.dev adresine iletebilirsiniz; talepler en geç 30 gün içinde ücretsiz sonuçlandırılır (m.14 şikâyet hakkı saklıdır)."
+        ]
+      }
+    ]
+  },
+  "commandPalette": {
+    "placeholder": "Sayfa, proje veya yazı ara...",
+    "empty": "Eşleşen sonuç bulunamadı.",
+    "groups": {
+      "navigation": "Gezinme",
+      "projects": "Projeler",
+      "posts": "Yazılar",
+      "changelog": "Günlük",
+      "actions": "Hızlı İşlemler"
+    },
+    "switchToOtherLocale": "Dili İngilizce yap (EN)",
+    "copyEmail": "E-posta adresini kopyala",
+    "emailCopied": "E-posta panoya kopyalandı"
+  },
+  "footer": {
+    "rights": "Tüm hakları saklıdır.",
+    "builtWith": "Next.js, TypeScript, Tailwind CSS ve Prisma ile geliştirildi.",
+    "navigationTitle": "Dizin",
+    "socialTitle": "Bağlantılar",
+    "legalLink": "KVKK & Gizlilik",
+    "statusText": "İstanbul · UTC+3"
+  },
+  "notFound": {
+    "code": "404",
+    "title": "Aradığınız sayfa bulunamadı",
+    "description": "Bağlantı taşınmış, kaldırılmış veya yanlış yazılmış olabilir.",
+    "backHome": "Ana sayfaya dön"
+  },
+  "admin": {
+    "eyebrow": "Yönetim / Kısıtlı Alan",
+    "title": "Yönetim paneli şu an kapalı",
+    "notice": "Supabase Auth oturum katmanı henüz bağlanmadığı için tüm yönetim aksiyonları varsayılan olarak reddediliyor (fail-closed, HTTP 401).",
+    "statusLabel": "Kimlik doğrulama durumu",
+    "statusValue": "Bağlı değil (401)",
+    "backHome": "Siteye dön"
+  },
+  "lab": {
+    "architecture": {
+      "eyebrow": "MÜHENDİSLİK LAB // ETKİLEŞİMLİ MİMARİ",
+      "title": "Sistem topolojisi",
+      "hint": "Katman ayrıntılarını görmek için düğümlerin üzerine gelin veya tıklayın.",
+      "protocol": "PROTOKOL",
+      "role": "SORUMLULUK",
+      "metric": "TELEMETRİ / SLO",
+      "interactiveHint": "Yakınlaştırmak veya kaydırmak için düğüm alanını kullanın"
+    },
+    "playground": {
+      "eyebrow": "CANLI DENEY ALANI",
+      "title": "İnteraktif simülatör",
+      "configLabel": "CANLI YAPILANDIRMA",
+      "reset": "Sıfırla",
+      "replay": "Tekrar oynat",
+      "simulationNotice": "Temsili istemci tarafı simülasyon — AS-IS (gerçek üretim yükü veya sunucu çağrısı değildir).",
+      "presets": {
+        "motion": "Motion Spring",
+        "queue": "Skip Locked Kuyruk",
+        "sync": "Delta Sync",
+        "shader": "GLSL Dalga"
+      }
+    },
+    "terminal": {
+      "title": "CANKOROOT // SHELL",
+      "hint": "Komutlar için help yazın · Tab tamamlama · Escape çıkış",
+      "placeholder": "komut girin...",
+      "close": "Kapat",
+      "unknownCommand": "Bilinmeyen komut. Kullanılabilir komutlar için help yazın.",
+      "blockedPath": "Erişim yalnızca herkese açık portfolyo rotalarıyla sınırlıdır."
+    },
+    "simulationNotice": "Temsili istemci tarafı simülasyon — AS-IS",
+    "perfHud": {
+      "title": "PERF // HUD",
+      "close": "Telemetri panelini kapat",
+      "webglActive": "ACTIVE",
+      "webglPaused": "PAUSED"
+    }
+  },
+  "shortcuts": {
+    "title": "Klavye Kısayolları",
+    "eyebrow": "KOMUT REFERANSI",
+    "close": "Kapat",
+    "groups": {
+      "navigation": "Gezinme",
+      "tools": "Araçlar & Paneller",
+      "general": "Genel"
+    },
+    "items": {
+      "commandPalette": "Komut paletini aç",
+      "terminal": "Etkileşimli terminali aç / kapat",
+      "shortcuts": "Kısayol yardım penceresini aç",
+      "bookmarks": "Okuma listesini aç",
+      "escape": "Açık pencere veya paneli kapat",
+      "goHome": "Ana sayfaya git",
+      "goProjects": "Projeler dizinine git",
+      "goBlog": "Yazılar arşivine git",
+      "goContact": "İletişim hattına git"
+    }
+  },
+  "now": {
+    "eyebrow": "00 // ŞU AN NE YAPIYORUM",
+    "title": "Aktif odak",
+    "activeProject": "Aktif Proje",
+    "reading": "Okuma",
+    "learning": "Odak Teknoloji",
+    "statusNote": "Durum Notu",
+    "updatedAt": "Son güncelleme",
+    "openProject": "Projeyi incele",
+    "progressLabel": "İlerleme"
+  },
+  "bookmarks": {
+    "save": "Kaydet",
+    "saved": "Kaydedildi",
+    "openDrawer": "Okuma Listesi",
+    "drawerTitle": "Okuma Listesi",
+    "drawerEyebrow": "YEREL KOLEKSİYON",
+    "emptyTitle": "Kayıtlı içerik yok",
+    "emptyBody": "İlginizi çeken proje ve yazıları tarayıcınızda saklamak için kaydet butonunu kullanın.",
+    "remove": "Kaldır",
+    "clearAll": "Tümünü temizle",
+    "countSuffix": "kayıt",
+    "localOnlyNote": "Bu liste yalnızca tarayıcınızın localStorage belleğinde tutulur; sunucuya gönderilmez."
+  },
+  "cv": {
+    "eyebrow": "ÖZGEÇMİŞ // AÇIK SÜRÜM",
+    "title": "Burak \"cankoroot\" Yaldız",
+    "subtitle": "Yazılım Mühendisi — Sistem Mimarisi, Full-Stack Web & Mobil",
+    "printButton": "PDF / Yazdır",
+    "summaryTitle": "Özet",
+    "experienceTitle": "Deneyim & Üretim Sistemleri",
+    "skillsTitle": "Teknik Yetkinlikler",
+    "educationTitle": "Eğitim & Sertifikalar",
+    "contactTitle": "Açık İletişim",
+    "publicNote": "Bu sayfa yalnızca kamuya açık mesleki bilgileri içerir (kişisel kimlik, adres veya telefon numarası barındırmaz)."
+  },
+  "statusBar": {
+    "coding": "Kodluyor",
+    "available": "Müsait",
+    "afk": "AFK",
+    "istanbul": "İstanbul"
+  },
+  "errors": {
+    "notFoundEyebrow": "ERR // 0x404",
+    "notFoundTitle": "ROTA BULUNAMADI",
+    "notFoundDescription": "İstenen yol mevcut dizin ağacında yok, taşınmış veya kaldırılmış olabilir.",
+    "notFoundHint": "İpucu: Terminal açıp \"cd /\" veya \"ls\" çalıştırabilirsiniz.",
+    "errorEyebrow": "ERR // 0x500",
+    "errorTitle": "BEKLENMEYEN ÇALIŞMA HATASI",
+    "errorDescription": "Bu görünüm işlenirken istemci/sunucu tarafında geçici bir hata oluştu.",
+    "retry": "Yeniden dene",
+    "backHome": "Ana sayfaya dön",
+    "openTerminal": "Terminali aç"
+  }
+}

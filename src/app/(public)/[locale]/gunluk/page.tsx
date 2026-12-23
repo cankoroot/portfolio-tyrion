@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { KineticHeading } from '@/components/animations/KineticHeading';
 import { ChangelogTimelineClient } from '@/components/changelog/ChangelogTimelineClient';
-import { SectionHeader } from '@/components/ui/section-header';
+import { NowWidget } from '@/components/ui/NowWidget';
 import { getDictionary, isValidLocale } from '@/lib/i18n';
 import { getChangelogs } from '@/lib/repositories';
 
@@ -34,12 +35,26 @@ export default async function ChangelogPage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-28 pt-28 sm:px-6 sm:pt-32 lg:px-8">
-      <SectionHeader
-        index="04 //"
-        title={dict.title}
-        description={dict.description}
-        className="pb-6"
-      />
+      <header className="border-b border-[#f0ede6]/12 pb-6">
+        <p className="font-mono text-xs tracking-[0.18em] text-[#ff4d00] uppercase">
+          {'04 //'}
+        </p>
+        <KineticHeading
+          as="h1"
+          intensity={0.7}
+          className="font-display mt-3 text-3xl font-semibold tracking-[-0.03em] text-[#f0ede6] sm:text-5xl"
+        >
+          {dict.title}
+        </KineticHeading>
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#8a8984] sm:text-base">
+          {dict.description}
+        </p>
+      </header>
+
+      <section className="mt-10 border-b border-[#f0ede6]/12 pb-12">
+        <NowWidget locale={locale} />
+      </section>
+
       <div className="mt-10">
         <ChangelogTimelineClient locale={locale} entries={entries} />
       </div>

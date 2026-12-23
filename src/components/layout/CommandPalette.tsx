@@ -6,19 +6,25 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Command } from 'cmdk';
 import {
   ArrowRight,
+  Bookmark,
   BookOpen,
   Check,
   Code2,
   Compass,
   Copy,
   History,
+  Keyboard,
   Languages,
   Search,
+  Terminal,
 } from 'lucide-react';
+import { dispatchOpenShortcuts } from '@/components/lab/KeyboardShortcutsModal';
+import { dispatchOpenTerminal } from '@/components/lab/TerminalOverlay';
 import { getDictionary, localizeHref, switchLocalePath } from '@/lib/i18n';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { isSafeInternalPath } from '@/lib/utils';
 import type { Locale, SearchIndexItem } from '@/types/content';
+import { dispatchOpenBookmarks } from './BookmarksDrawer';
 
 export const OPEN_COMMAND_EVENT = 'cankoroot:open-command';
 
@@ -95,6 +101,7 @@ export function CommandPalette({ locale, items }: CommandPaletteProps) {
     { label: dict.nav.projects, href: localizeHref(locale, '/projeler') },
     { label: dict.nav.blog, href: localizeHref(locale, '/blog') },
     { label: dict.nav.changelog, href: localizeHref(locale, '/gunluk') },
+    { label: dict.nav.cv, href: localizeHref(locale, '/cv') },
     { label: dict.nav.contact, href: localizeHref(locale, '/iletisim') },
     { label: dict.nav.privacy, href: localizeHref(locale, '/gizlilik') },
   ];
@@ -226,6 +233,48 @@ export function CommandPalette({ locale, items }: CommandPaletteProps) {
                 heading={dict.commandPalette.groups.actions}
                 className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.16em] [&_[cmdk-group-heading]]:text-[#8a8984]"
               >
+                <Command.Item
+                  value={`bookmarks reading list okuma listesi ${dict.bookmarks.openDrawer}`}
+                  onSelect={() => {
+                    setOpen(false);
+                    dispatchOpenBookmarks();
+                  }}
+                  className="flex cursor-pointer items-center justify-between gap-2.5 rounded-[1px] border-l-2 border-transparent px-2.5 py-2 text-sm text-[#f0ede6]/90 transition-colors data-[selected=true]:border-[#ff4d00] data-[selected=true]:bg-[#181a1f]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Bookmark className="h-3.5 w-3.5 text-[#ff4d00]" />
+                    <span>{dict.bookmarks.openDrawer}</span>
+                  </span>
+                  <kbd className="font-mono text-[10px] text-[#8a8984]">B</kbd>
+                </Command.Item>
+                <Command.Item
+                  value={`terminal shell console ${dict.lab.terminal.title}`}
+                  onSelect={() => {
+                    setOpen(false);
+                    dispatchOpenTerminal();
+                  }}
+                  className="flex cursor-pointer items-center justify-between gap-2.5 rounded-[1px] border-l-2 border-transparent px-2.5 py-2 text-sm text-[#f0ede6]/90 transition-colors data-[selected=true]:border-[#ff4d00] data-[selected=true]:bg-[#181a1f]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Terminal className="h-3.5 w-3.5 text-[#ff4d00]" />
+                    <span>{dict.lab.terminal.title}</span>
+                  </span>
+                  <kbd className="font-mono text-[10px] text-[#8a8984]">T</kbd>
+                </Command.Item>
+                <Command.Item
+                  value={`shortcuts keyboard kısayollar ${dict.shortcuts.title}`}
+                  onSelect={() => {
+                    setOpen(false);
+                    dispatchOpenShortcuts();
+                  }}
+                  className="flex cursor-pointer items-center justify-between gap-2.5 rounded-[1px] border-l-2 border-transparent px-2.5 py-2 text-sm text-[#f0ede6]/90 transition-colors data-[selected=true]:border-[#ff4d00] data-[selected=true]:bg-[#181a1f]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Keyboard className="h-3.5 w-3.5 text-[#8a8984]" />
+                    <span>{dict.shortcuts.title}</span>
+                  </span>
+                  <kbd className="font-mono text-[10px] text-[#8a8984]">?</kbd>
+                </Command.Item>
                 <Command.Item
                   value={`language ${otherLocale} ${dict.commandPalette.switchToOtherLocale}`}
                   onSelect={() => navigate(switchLocalePath(pathname, otherLocale))}

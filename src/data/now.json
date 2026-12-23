@@ -1,0 +1,29 @@
+{
+  "activeProject": {
+    "name": "CARBON // 01 Engineering Lab",
+    "slug": "kuzeypulse",
+    "progress": 78,
+    "description": {
+      "tr": "Etkileşimli mimari diyagramlar, canlı simülatörler ve sıfır-maliyetli kalıcı WebGL sahnesi üzerinde çalışıyorum.",
+      "en": "Building interactive architecture topologies, live client-side simulators, and a zero-overhead persistent WebGL stage."
+    }
+  },
+  "reading": {
+    "title": "Designing Data-Intensive Applications",
+    "author": "Martin Kleppmann",
+    "url": "https://dataintensive.net/"
+  },
+  "learning": {
+    "topic": "WebGL / GLSL & PostgreSQL Internals",
+    "note": {
+      "tr": "Instanced GPU geometri optimizasyonu ve MVCC kilit çekişmesini azaltan kısmi indeks desenleri.",
+      "en": "Instanced GPU geometry optimization and partial index strategies that cut MVCC lock contention."
+    }
+  },
+  "statusNote": {
+    "tr": "Seçili sistem mimarisi ve ürün mühendisliği görüşmelerine açığım.",
+    "en": "Open to select systems architecture and product engineering engagements."
+  },
+  "statusMode": "auto",
+  "updatedAt": "2026-12-23T09:00:00Z"
+}

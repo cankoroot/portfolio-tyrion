@@ -13,6 +13,46 @@ export type ChangelogType = 'FEATURE' | 'IMPROVEMENT' | 'FIX' | 'LEARNING';
 
 export type MessageStatus = 'NEW' | 'READ' | 'ARCHIVED';
 
+export type PlaygroundPresetId = 'motion' | 'queue' | 'sync' | 'shader';
+
+export interface ArchitectureNodeData {
+  id: string;
+  code: string;
+  label: string;
+  protocol: string;
+  roleTr: string;
+  roleEn: string;
+  metric: string;
+  position: { x: number; y: number };
+}
+
+export interface ArchitectureEdgeData {
+  id: string;
+  source: string;
+  target: string;
+  animated?: boolean;
+  label?: string;
+}
+
+export interface ArchitectureGraphData {
+  nodes: ArchitectureNodeData[];
+  edges: ArchitectureEdgeData[];
+}
+
+export interface ProjectAdr {
+  id: string;
+  code: string;
+  title: string;
+  context: string;
+  decision: string;
+  tradeoff: string;
+}
+
+export interface ProjectGalleryItem {
+  src: string;
+  caption: string;
+}
+
 export interface ProjectMetric {
   labelTr: string;
   labelEn: string;
@@ -42,6 +82,12 @@ export interface LocalizedProject {
   metrics: LocalizedProjectMetric[];
   featured: boolean;
   sortOrder: number;
+  architectureGraph?: ArchitectureGraphData;
+  playgroundPreset?: PlaygroundPresetId;
+  adrs?: ProjectAdr[];
+  gallery?: ProjectGalleryItem[];
+  relatedPostSlugs?: string[];
+  relatedChangelogVersions?: string[];
 }
 
 export interface LocalizedPost {
@@ -57,6 +103,8 @@ export interface LocalizedPost {
   sourceUrl: string | null;
   featured: boolean;
   publishedAt: string;
+  playgroundPreset?: PlaygroundPresetId;
+  relatedProjectSlugs?: string[];
 }
 
 export interface LocalizedChangelog {

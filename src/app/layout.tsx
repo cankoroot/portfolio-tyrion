@@ -33,6 +33,11 @@ export const metadata: Metadata = {
   description: SITE_CONFIG.tagline.tr,
   authors: [{ name: SITE_CONFIG.name, url: SITE_CONFIG.siteUrl }],
   creator: SITE_CONFIG.handle,
+  alternates: {
+    types: {
+      'application/rss+xml': '/rss.xml',
+    },
+  },
 };
 
 export const viewport: Viewport = {

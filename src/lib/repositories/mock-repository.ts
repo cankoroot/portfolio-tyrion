@@ -1,5 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import {
+  getArchitectureGraph,
+  getPostPlaygroundPreset,
+  getPostRelatedProjectSlugs,
+  getProjectAdrs,
+  getProjectGallery,
+  getProjectPlaygroundPreset,
+  getProjectRelatedChangelogVersions,
+  getProjectRelatedPostSlugs,
+} from '@/lib/architecture-graphs';
+import {
   MOCK_CHANGELOGS,
   MOCK_POSTS,
   MOCK_PROJECTS,
@@ -48,6 +58,12 @@ function mapProject(
     })),
     featured: record.featured,
     sortOrder: record.sortOrder,
+    architectureGraph: getArchitectureGraph(record.slug),
+    playgroundPreset: getProjectPlaygroundPreset(record.slug),
+    adrs: getProjectAdrs(record.slug, locale),
+    gallery: getProjectGallery(record.slug, locale),
+    relatedPostSlugs: getProjectRelatedPostSlugs(record.slug),
+    relatedChangelogVersions: getProjectRelatedChangelogVersions(record.slug),
   };
 }
 
@@ -65,6 +81,8 @@ function mapPost(record: MockPostRecord, locale: Locale): LocalizedPost {
     sourceUrl: safeExternalUrl(record.sourceUrl),
     featured: record.featured,
     publishedAt: record.publishedAt,
+    playgroundPreset: getPostPlaygroundPreset(record.slug),
+    relatedProjectSlugs: getPostRelatedProjectSlugs(record.slug),
   };
 }
 

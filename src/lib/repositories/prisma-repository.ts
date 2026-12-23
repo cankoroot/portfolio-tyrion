@@ -1,5 +1,15 @@
 import 'server-only';
 import type { PrismaClient } from '@/generated/prisma/client';
+import {
+  getArchitectureGraph,
+  getPostPlaygroundPreset,
+  getPostRelatedProjectSlugs,
+  getProjectAdrs,
+  getProjectGallery,
+  getProjectPlaygroundPreset,
+  getProjectRelatedChangelogVersions,
+  getProjectRelatedPostSlugs,
+} from '@/lib/architecture-graphs';
 import { safeExternalUrl, safeMediaPath } from '@/lib/utils';
 import type {
   ContactMessageInput,
@@ -110,6 +120,12 @@ export class PrismaContentRepository implements ContentRepository {
       metrics: parseMetrics(row.metrics, locale),
       featured: row.featured,
       sortOrder: row.sortOrder,
+      architectureGraph: getArchitectureGraph(row.slug),
+      playgroundPreset: getProjectPlaygroundPreset(row.slug),
+      adrs: getProjectAdrs(row.slug, locale),
+      gallery: getProjectGallery(row.slug, locale),
+      relatedPostSlugs: getProjectRelatedPostSlugs(row.slug),
+      relatedChangelogVersions: getProjectRelatedChangelogVersions(row.slug),
     }));
   }
 
@@ -170,6 +186,12 @@ export class PrismaContentRepository implements ContentRepository {
       metrics: parseMetrics(row.metrics, locale),
       featured: row.featured,
       sortOrder: row.sortOrder,
+      architectureGraph: getArchitectureGraph(row.slug),
+      playgroundPreset: getProjectPlaygroundPreset(row.slug),
+      adrs: getProjectAdrs(row.slug, locale),
+      gallery: getProjectGallery(row.slug, locale),
+      relatedPostSlugs: getProjectRelatedPostSlugs(row.slug),
+      relatedChangelogVersions: getProjectRelatedChangelogVersions(row.slug),
     };
   }
 
@@ -219,6 +241,8 @@ export class PrismaContentRepository implements ContentRepository {
       sourceUrl: safeExternalUrl(row.sourceUrl),
       featured: row.featured,
       publishedAt: (row.publishedAt ?? row.createdAt).toISOString(),
+      playgroundPreset: getPostPlaygroundPreset(row.slug),
+      relatedProjectSlugs: getPostRelatedProjectSlugs(row.slug),
     }));
   }
 
@@ -268,6 +292,8 @@ export class PrismaContentRepository implements ContentRepository {
       sourceUrl: safeExternalUrl(row.sourceUrl),
       featured: row.featured,
       publishedAt: (row.publishedAt ?? row.createdAt).toISOString(),
+      playgroundPreset: getPostPlaygroundPreset(row.slug),
+      relatedProjectSlugs: getPostRelatedProjectSlugs(row.slug),
     };
   }
 

@@ -1,3 +1,4 @@
+import * as React from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ProjectArchiveClient } from '@/components/projects/ProjectArchiveClient';
@@ -41,7 +42,13 @@ export default async function ProjectsPage({
         className="border-b-0 pb-2"
       />
       <div className="mt-8">
-        <ProjectArchiveClient locale={locale} projects={projects} />
+        <React.Suspense
+          fallback={
+            <div className="h-64 rounded-[2px] border border-[#f0ede6]/12 bg-[#121316]/60" />
+          }
+        >
+          <ProjectArchiveClient locale={locale} projects={projects} />
+        </React.Suspense>
       </div>
     </div>
   );

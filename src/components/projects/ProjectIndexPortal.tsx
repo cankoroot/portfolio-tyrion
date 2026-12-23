@@ -5,6 +5,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
+import { ShaderImage } from '@/components/3d/ShaderImage';
+import { BookmarkButton } from '@/components/ui/BookmarkButton';
 import { getDictionary, localizeHref } from '@/lib/i18n';
 import { cn, safeMediaPath } from '@/lib/utils';
 import type { Locale, LocalizedProject } from '@/types/content';
@@ -13,7 +15,9 @@ function subscribeDesktopFine(callback: () => void): () => void {
   if (typeof window === 'undefined') {
     return () => {};
   }
-  const mq = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)');
+  const mq = window.matchMedia(
+    '(hover: hover) and (pointer: fine) and (min-width: 768px)'
+  );
   mq.addEventListener('change', callback);
   return () => mq.removeEventListener('change', callback);
 }
@@ -22,7 +26,9 @@ function getDesktopFineSnapshot(): boolean {
   if (typeof window === 'undefined') {
     return false;
   }
-  return window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)').matches;
+  return window.matchMedia(
+    '(hover: hover) and (pointer: fine) and (min-width: 768px)'
+  ).matches;
 }
 
 export interface ProjectIndexPortalProps {
@@ -74,22 +80,28 @@ export function ProjectIndexPortal({
         const isDimmed = activeId !== null && !isActive;
         const metric = project.metrics[0];
         const cover = safeMediaPath(project.coverImage);
+        const href = localizeHref(
+          locale,
+          `/projeler/${encodeURIComponent(project.slug)}`
+        );
 
         return (
-          <Link
+          <div
             key={project.id}
-            href={localizeHref(locale, `/projeler/${encodeURIComponent(project.slug)}`)}
-            data-cursor="view"
             onPointerEnter={() => setActiveId(project.id)}
             onFocus={() => setActiveId(project.id)}
             onBlur={() => setActiveId(null)}
             className={cn(
-              'group block border-b border-[#f0ede6]/12 py-6 transition-opacity duration-200 sm:py-8',
+              'group border-b border-[#f0ede6]/12 py-6 transition-opacity duration-200 sm:py-8',
               isDimmed ? 'md:opacity-25' : 'opacity-100'
             )}
           >
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div className="flex min-w-0 items-baseline gap-4 transition-transform duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] md:gap-8 md:group-hover:translate-x-2">
+              <Link
+                href={href}
+                data-cursor="view"
+                className="flex min-w-0 flex-1 items-baseline gap-4 transition-transform duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] md:gap-8 md:group-hover:translate-x-2"
+              >
                 <span className="shrink-0 font-mono text-xs font-medium tracking-[0.14em] text-[#ff4d00]">
                   {num}
                 </span>
@@ -101,9 +113,9 @@ export function ProjectIndexPortal({
                     {project.tagline}
                   </p>
                 </div>
-              </div>
+              </Link>
 
-              <div className="flex shrink-0 items-center justify-between gap-6 pl-8 md:justify-end md:pl-0">
+              <div className="flex shrink-0 items-center justify-between gap-4 pl-8 md:justify-end md:gap-5 md:pl-0">
                 <div className="flex items-center gap-3 font-mono text-[11px] tracking-[0.14em] text-[#8a8984] uppercase">
                   <span>{dict.categories[project.category]}</span>
                   <span className="text-[#f0ede6]/25">/</span>
@@ -114,28 +126,40 @@ export function ProjectIndexPortal({
                     {metric.value}
                   </span>
                 ) : null}
-                <ArrowUpRight className="h-5 w-5 text-[#8a8984] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#ff4d00]" />
+                <BookmarkButton
+                  locale={locale}
+                  kind="project"
+                  slug={project.slug}
+                  title={project.title}
+                  href={href}
+                  compact
+                />
+                <Link
+                  href={href}
+                  aria-label={project.title}
+                  data-cursor="view"
+                  className="text-[#8a8984] transition-all duration-200 hover:-translate-y-0.5 hover:translate-x-0.5 hover:text-[#ff4d00]"
+                >
+                  <ArrowUpRight className="h-5 w-5" />
+                </Link>
               </div>
             </div>
 
             {cover ? (
-              <div className="mt-4 overflow-hidden rounded-[2px] border border-[#f0ede6]/12 bg-[#121316] md:hidden">
-                <div className="relative aspect-[16/9] w-full">
-                  <Image
-                    src={cover}
-                    alt={project.title}
-                    fill
-                    sizes="100vw"
-                    className="object-cover"
-                  />
-                </div>
-              </div>
+              <Link href={href} className="mt-4 block md:hidden">
+                <ShaderImage
+                  src={cover}
+                  alt={project.title}
+                  sizes="100vw"
+                  className="aspect-[16/9] w-full rounded-[2px]"
+                />
+              </Link>
             ) : null}
-          </Link>
+          </div>
         );
       })}
 
-      {/* Spring-lagged desktop floating cover preview portal */}
+      {/* Spring-lagged desktop floating cover preview portal (zero extra WebGL contexts) */}
       {canHover && activeProject && activeCover ? (
         <motion.div
           aria-hidden="true"

@@ -2,7 +2,11 @@
 
 import * as React from 'react';
 import { ChevronDown, List } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import {
+  ImageLightbox,
+  type LightboxImageItem,
+} from '@/components/ui/ImageLightbox';
+import { cn, safeMediaPath } from '@/lib/utils';
 import type { TocItem } from '@/types/content';
 
 export interface MarkdownArticleClientProps {
@@ -27,6 +31,9 @@ export function MarkdownArticleClient({
   const copiedLabelRef = React.useRef(copiedLabel);
   const [activeId, setActiveId] = React.useState<string>(toc[0]?.id ?? '');
   const [mobileTocOpen, setMobileTocOpen] = React.useState(false);
+  const [gallery, setGallery] = React.useState<LightboxImageItem[]>([]);
+  const [lightboxIndex, setLightboxIndex] = React.useState(0);
+  const [lightboxOpen, setLightboxOpen] = React.useState(false);
 
   React.useEffect(() => {
     copyLabelRef.current = copyLabel;
@@ -129,6 +136,62 @@ export function MarkdownArticleClient({
     };
   }, [html]);
 
+  // Enhance prose <img> elements to open inside the unified ImageLightbox gallery.
+  React.useEffect(() => {
+    const root = contentRef.current;
+    if (!root) {
+      return;
+    }
+
+    const imgNodes = Array.from(root.querySelectorAll('img'));
+    const validItems: LightboxImageItem[] = [];
+    const cleanups: Array<() => void> = [];
+
+    for (const img of imgNodes) {
+      const safeSrc = safeMediaPath(img.getAttribute('src'));
+      if (!safeSrc) {
+        continue;
+      }
+      const itemIndex = validItems.length;
+      const altText = img.getAttribute('alt')?.trim() || 'Article image';
+      validItems.push({
+        src: safeSrc,
+        alt: altText,
+        caption: altText,
+      });
+
+      img.classList.add('cursor-zoom-in');
+      img.setAttribute('tabindex', '0');
+      img.setAttribute('role', 'button');
+      img.setAttribute('aria-label', altText);
+
+      const openItem = () => {
+        setGallery(validItems);
+        setLightboxIndex(itemIndex);
+        setLightboxOpen(true);
+      };
+      const onKey = (event: KeyboardEvent) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openItem();
+        }
+      };
+
+      img.addEventListener('click', openItem);
+      img.addEventListener('keydown', onKey);
+      cleanups.push(() => {
+        img.removeEventListener('click', openItem);
+        img.removeEventListener('keydown', onKey);
+      });
+    }
+
+    return () => {
+      for (const cleanup of cleanups) {
+        cleanup();
+      }
+    };
+  }, [html]);
+
   React.useEffect(() => {
     if (toc.length === 0 || typeof IntersectionObserver === 'undefined') {
       return;
@@ -161,11 +224,19 @@ export function MarkdownArticleClient({
   }, [toc]);
 
   const proseBlock = (
-    <div
-      ref={contentRef}
-      className="editorial-prose prose prose-invert max-w-none prose-headings:font-semibold prose-headings:text-[#f0ede6] prose-p:leading-relaxed prose-p:text-[#f0ede6]/85 prose-strong:text-[#f0ede6] prose-li:text-[#f0ede6]/85 prose-hr:border-[#f0ede6]/12"
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <>
+      <div
+        ref={contentRef}
+        className="editorial-prose prose prose-invert max-w-none prose-headings:font-semibold prose-headings:text-[#f0ede6] prose-p:leading-relaxed prose-p:text-[#f0ede6]/85 prose-strong:text-[#f0ede6] prose-li:text-[#f0ede6]/85 prose-hr:border-[#f0ede6]/12"
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+      <ImageLightbox
+        open={lightboxOpen}
+        onOpenChange={setLightboxOpen}
+        images={gallery}
+        initialIndex={lightboxIndex}
+      />
+    </>
   );
 
   if (compact || toc.length === 0) {

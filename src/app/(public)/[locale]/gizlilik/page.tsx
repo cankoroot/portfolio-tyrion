@@ -73,6 +73,7 @@ const LEGAL_CONTENT: Record<
         paragraphs: [
           'Bu web sitesi reklam, analitik veya üçüncü taraf davranışsal izleme amaçlı çerez (cookie) kullanmaz; ayrıca ziyaretçi profillemesi veya fingerprinting yapmaz. Bu nedenle ayrıca bir çerez onay banner’ı/popup’ına ihtiyaç duyulmamaktadır.',
           'Yalnızca kesinlikle zorunlu teknik oturum çerezleri kullanılır: ziyaretçinin canlı sohbet geçmişini koruyan cankoroot_chat_session (HttpOnly, SameSite=Lax, üretimde Secure, 1 yıl, izleme amacı taşımaz) ve yalnızca yönetici girişi sırasında oluşan Supabase Auth oturum çerezi.',
+          'İsteğe bağlı yerel okuma listesi (yer imleri): Yalnızca kullanıcı kendi isteğiyle “Kaydet” butonuna bastığında, proje/yazı başlığı ve dahili bağlantısı cankoroot_bookmarks_v1 anahtarı altında cihazınızın tarayıcı localStorage belleğinde saklanır. Bu veri sunucuya asla gönderilmez, izleme/reklam amacı taşımaz ve okuma listesi çekmecesinden tek tıkla veya “Tümünü Temizle” ile silinebilir.',
           'Kullanılan tipografi (Space Grotesk, Inter ve JetBrains Mono) Next.js derleme aşamasında yerel olarak paketlenir (self-hosted); tarayıcınız çalışma zamanında harici Google Fonts CDN (fonts.googleapis.com / fonts.gstatic.com) sunucularına istek göndermez.',
         ],
       },
@@ -85,7 +86,7 @@ const LEGAL_CONTENT: Record<
         ],
         bullets: [
           'Ölçülen anonim metrikler: Sayfa/haber/proje görüntülenme sayısı, okuma derinliği (%25–%100 eşikleri), aktif görünür kalma süresi (maks. 30 dk), kaba cihaz sınıfı (masaüstü/mobil/tablet), yalnızca yönlendiren kaynak domain (sorgu dizgesi/query string tamamen atılır) ve barındırma platformu başlıklarından bellek içi türetilen yaklaşık il/ülke dağılımı.',
-          'Sıfır izleme teknolojisi: Hiçbir analitik veya izleme çerezi, localStorage/sessionStorage anahtarı ya da tarayıcı parmak izi (fingerprinting) kullanılmaz; bu nedenle ek çerez onay banner’ına gerek yoktur.',
+          'Sıfır izleme teknolojisi: Hiçbir analitik veya izleme çerezi, izleme/analitik amaçlı localStorage/sessionStorage anahtarı ya da tarayıcı parmak izi (fingerprinting) kullanılmaz; bu nedenle ek çerez onay banner’ına gerek yoktur.',
           'Amaçla sınırlılık (KVKK m.4/2-c): Canlı sohbet geçmişi için tutulan cankoroot_chat_session çerezi analitik ölçümde kesinlikle okunmaz ve bu amaçla eşleştirilmez.',
         ],
       },
@@ -93,7 +94,7 @@ const LEGAL_CONTENT: Record<
         index: '06',
         heading: '5651 / 5846 FSEK Telif, Kaynak Atfı ve Sorumluluk Reddi',
         paragraphs: [
-          'Sitede yer alan özgün teknik makaleler, mimari diyagramlar ve proje görselleri 5846 sayılı Fikir ve Sanat Eserleri Kanunu (FSEK) kapsamında korunmaktadır. Haber özeti (NEWS) türündeki kayıtlar kaynak adı ve doğrudan birincil dış bağlantısıyla atıf verilerek özgün biçimde özetlenir (FSEK m.35/m.36 sınırları içinde). Üçüncü taraf marka ve ürün adları ilgili hak sahiplerine aittir.',
+          'Sitede yer alan özgün teknik makaleler, mimari diyagramlar ve proje görselleri 5846 sayılı Fikir ve Sanat Eserleri Kanunu (FSEK) kapsamında korunmaktadır ve tüm hakları saklıdır; teknik yazı ve proje notları içindeki kısa kod parçaları ise MIT lisansı altında "olduğu gibi" (AS-IS) sunulur. Haber özeti (NEWS) türündeki kayıtlar kaynak adı ve doğrudan birincil dış bağlantısıyla atıf verilerek özgün biçimde özetlenir (FSEK m.35/m.36 sınırları içinde). Üçüncü taraf marka ve ürün adları ilgili hak sahiplerine aittir.',
           'Bu sitede paylaşılan tüm içerik, değerlendirme ve kod örnekleri kişisel mühendislik görüşlerini yansıtır; yalnızca bilgilendirme amaçlıdır ve "olduğu gibi" (AS-IS) sunulur. Yatırım, hukuki veya tıbbi tavsiye niteliği taşımaz; doğrudan veya dolaylı kullanım kaynaklı zararlardan sorumluluk kabul edilmez.',
           `5651 sayılı Kanun ve 5846 sayılı FSEK kapsamında telif veya içerik kaldırma (Uyar-Kaldır) bildirimleriniz için ${SITE_CONFIG.email} adresine ilgili URL, hak sahipliği bilgisi ve gerekçenizle birlikte ulaşabilirsiniz.`,
         ],
@@ -149,6 +150,7 @@ const LEGAL_CONTENT: Record<
         paragraphs: [
           'This website deploys zero analytics, advertising, or third-party tracking cookies, and performs no visitor profiling or browser fingerprinting, so no cookie consent banner/popup is required.',
           'Strictly essential technical session cookies only are used: cankoroot_chat_session (HttpOnly, SameSite=Lax, Secure in production, 1 year, strictly to preserve your live chat history without tracking) and the Supabase Auth cookie used solely for administrator sign-in.',
+          'Optional local reading list (bookmarks): Strictly when you click “Save”, the item title and internal path are stored locally in your browser under the localStorage key cankoroot_bookmarks_v1. It is never sent to any server, serves zero tracking or advertising purpose, and can be deleted individually or via “Clear all” inside the Reading List drawer.',
           'Typefaces (Space Grotesk, Inter, and JetBrains Mono) are self-hosted at build time via Next.js; your browser makes zero runtime requests to Google Fonts CDN servers (fonts.googleapis.com / fonts.gstatic.com).',
         ],
       },
@@ -161,7 +163,7 @@ const LEGAL_CONTENT: Record<
         ],
         bullets: [
           'Anonymous metrics collected: Page/article/project view counts, scroll depth milestones (25%–100%), active visible dwell duration (capped at 30 min), coarse device class (desktop/mobile/tablet), referrer domain only (query strings and paths stripped), and approximate city/country derived transiently in memory from platform headers.',
-          'Zero tracking mechanisms: No analytics/tracking cookies, no localStorage/sessionStorage persistence, and no browser fingerprinting are used, so no cookie consent banner is needed.',
+          'Zero tracking mechanisms: No analytics/tracking cookies, no tracking/analytics localStorage/sessionStorage persistence, and no browser fingerprinting are used, so no cookie consent banner is needed.',
           'Purpose limitation (KVKK Art. 4/2-c): The live chat session cookie (cankoroot_chat_session) is never read by or linked to the analytics subsystem.',
         ],
       },
@@ -169,7 +171,7 @@ const LEGAL_CONTENT: Record<
         index: '06',
         heading: '5651 / 5846 FSEK Copyright, Attribution & Disclaimer',
         paragraphs: [
-          'Original engineering articles, architectural diagrams, and project documentation are protected under Law No. 5846 (FSEK). News briefs (NEWS) summarize announcements in original prose alongside explicit source names and outbound primary-source links (within FSEK Art. 35/36). Third-party trademarks belong to their respective owners.',
+          'Original engineering articles, architectural diagrams, and project visuals are protected under Law No. 5846 (FSEK) with all rights reserved, whereas short code snippets embedded inside technical articles and project notes are provided under the MIT license "as is" (AS-IS). News briefs (NEWS) summarize announcements in original prose alongside explicit source names and outbound primary-source links (within FSEK Art. 35/36). Third-party trademarks belong to their respective owners.',
           'All articles, commentary, and code snippets reflect personal engineering opinions, are provided "as is" (AS-IS) strictly for informational purposes, and do not constitute investment, legal, or medical advice. No liability is accepted for direct or indirect damages arising from their use.',
           `For copyright or notice-and-takedown requests (Uyar-Kaldır) under Law No. 5651 and Law No. 5846 (FSEK), contact ${SITE_CONFIG.email} with the relevant URL, ownership proof, and explanation.`,
         ],
@@ -256,6 +258,26 @@ export default async function PrivacyPage({
                   </li>
                 ))}
               </ul>
+            ) : null}
+            {section.index === '03' ? (
+              <div className="mt-5 border-t border-[#f0ede6]/10 pt-4">
+                <a
+                  href={`mailto:${SITE_CONFIG.email}?subject=${encodeURIComponent(
+                    locale === 'tr'
+                      ? 'KVKK m.11 Bilgi / Silme Başvurusu'
+                      : 'KVKK Art. 11 Data Subject Request'
+                  )}&body=${encodeURIComponent(
+                    locale === 'tr'
+                      ? 'Ad Soyad:\nİletişim E-posta:\nTalep Türü (Bilgi Alma / Düzeltme / Silme / İtiraz):\nİlgili Kayıt / Açıklama:\n'
+                      : 'Full Name:\nContact Email:\nRequest Type (Access / Rectification / Erasure / Objection):\nRelevant Record / Details:\n'
+                  )}`}
+                  className="inline-flex items-center gap-2 rounded-[2px] border border-[#ff4d00]/65 bg-[#ff4d00]/10 px-3.5 py-2 font-mono text-[11px] font-medium tracking-[0.12em] text-[#ff4d00] uppercase transition-colors hover:bg-[#ff4d00] hover:text-[#0a0b0c]"
+                >
+                  {locale === 'tr'
+                    ? 'KVKK m.11 Başvuru Şablonu (mailto:) →'
+                    : 'KVKK Art. 11 Request Template (mailto:) →'}
+                </a>
+              </div>
             ) : null}
           </HardwareModule>
         ))}

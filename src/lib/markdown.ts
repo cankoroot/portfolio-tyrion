@@ -265,6 +265,38 @@ const sanitizeSchema: NonNullable<Parameters<typeof rehypeSanitize>[0]> = {
   },
 };
 
+const CODE_DIRECTIVE_PATTERN =
+  /(?:\/\/|--|#|\/\*)[ \t]*\[!code[ \t]+(highlight|\+\+|--)\][ \t]*(?:\*\/)?[ \t]*$/i;
+
+function applyLineDirective(node: HastNode): 'highlight' | 'add' | 'remove' | null {
+  if (!Array.isArray(node.children)) {
+    return null;
+  }
+
+  for (let i = node.children.length - 1; i >= 0; i -= 1) {
+    const child = node.children[i];
+    if (child.type === 'text' && typeof child.value === 'string') {
+      const match = CODE_DIRECTIVE_PATTERN.exec(child.value);
+      if (match) {
+        child.value = child.value
+          .replace(CODE_DIRECTIVE_PATTERN, '')
+          .trimEnd();
+        const token = match[1].toLowerCase();
+        return token === '++' ? 'add' : token === '--' ? 'remove' : 'highlight';
+      }
+      if (child.value.trim().length > 0) {
+        return null;
+      }
+    } else if (Array.isArray(child.children)) {
+      const nested = applyLineDirective(child);
+      if (nested) {
+        return nested;
+      }
+    }
+  }
+  return null;
+}
+
 export async function renderMarkdown(
   markdown: string
 ): Promise<{ html: string; toc: TocItem[] }> {
@@ -286,11 +318,43 @@ export async function renderMarkdown(
       fallbackLanguage: 'plaintext',
       transformers: [
         {
+          line(node, line) {
+            node.properties['data-line'] = String(line);
+            const directive = applyLineDirective(node as unknown as HastNode);
+            if (directive === 'highlight') {
+              node.properties['data-highlight'] = 'true';
+            } else if (directive === 'add' || directive === 'remove') {
+              node.properties['data-diff'] = directive;
+            } else if (this.options.lang === 'diff') {
+              const raw = extractPlainText(node as unknown as HastNode);
+              if (raw.startsWith('+') && !raw.startsWith('+++')) {
+                node.properties['data-diff'] = 'add';
+              } else if (raw.startsWith('-') && !raw.startsWith('---')) {
+                node.properties['data-diff'] = 'remove';
+              }
+            }
+          },
           pre(node) {
             const lang = this.options.lang;
             node.properties['data-language'] = SUPPORTED_LANG_SET.has(lang)
               ? lang
               : 'plaintext';
+            node.properties['data-line-numbers'] = 'true';
+
+            const codeEl = node.children.find(
+              (child): child is Extract<typeof child, { type: 'element' }> =>
+                child.type === 'element' && child.tagName === 'code'
+            );
+            const hasDiff = Boolean(
+              codeEl?.children.some(
+                (child) =>
+                  child.type === 'element' &&
+                  typeof child.properties?.['data-diff'] === 'string'
+              )
+            );
+            if (hasDiff) {
+              node.properties['data-has-diff'] = 'true';
+            }
           },
         },
       ],

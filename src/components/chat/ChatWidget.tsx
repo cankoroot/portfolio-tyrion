@@ -2,8 +2,9 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { AlertCircle, ArrowDown, Loader2, RotateCcw } from 'lucide-react';
+import { AlertCircle, ArrowDown, Loader2, MessageSquare, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { getDictionary, localizeHref } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ChatMessageDTO, ChatMode, ChatSessionDTO } from '@/types/chat';
@@ -592,7 +593,7 @@ export function ChatWidget({ locale }: { locale: Locale }) {
               <Loader2 className="h-4 w-4 animate-spin text-[#ff4d00]" />
               <span>{locale === 'tr' ? 'HAT KONTROL EDİLİYOR...' : 'CHECKING LINE...'}</span>
             </div>
-          ) : !hasMessages ? (
+          ) : !session && !hasMessages ? (
             <div className="m-auto flex max-w-2xl flex-col items-center space-y-6 py-8 text-center">
               <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[#ff4d00]/40 bg-[#ff4d00]/12 font-mono text-lg font-semibold text-[#ff4d00]">
                 C
@@ -617,6 +618,15 @@ export function ChatWidget({ locale }: { locale: Locale }) {
                   </button>
                 ))}
               </div>
+            </div>
+          ) : session && !hasMessages ? (
+            <div className="m-auto w-full max-w-md py-8">
+              <EmptyState
+                code="CHAT // READY"
+                icon={MessageSquare}
+                title={dict.emptyMessages}
+                description={dict.welcomeSubtitle}
+              />
             </div>
           ) : (
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">

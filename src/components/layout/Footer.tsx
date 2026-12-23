@@ -4,6 +4,8 @@ import { getDictionary, localizeHref } from '@/lib/i18n';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { safeExternalUrl } from '@/lib/utils';
 import type { Locale } from '@/types/content';
+import { FooterShortcutsTrigger } from './FooterShortcutsTrigger';
+import { StatusBar } from './StatusBar';
 
 export function Footer({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
@@ -17,11 +19,12 @@ export function Footer({ locale }: { locale: Locale }) {
     { href: localizeHref(locale, '/projeler'), label: dict.nav.projects },
     { href: localizeHref(locale, '/blog'), label: dict.nav.blog },
     { href: localizeHref(locale, '/gunluk'), label: dict.nav.changelog },
+    { href: localizeHref(locale, '/cv'), label: dict.nav.cv },
     { href: localizeHref(locale, '/iletisim'), label: dict.nav.contact },
   ];
 
   return (
-    <footer className="relative z-10 border-t border-[#f0ede6]/14 bg-[#0a0b0c]">
+    <footer className="no-print relative z-10 border-t border-[#f0ede6]/14 bg-[#0a0b0c]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid divide-y divide-[#f0ede6]/10 md:grid-cols-12 md:divide-x md:divide-y-0">
           <div className="py-10 md:col-span-6 md:pr-10">
@@ -129,8 +132,9 @@ export function Footer({ locale }: { locale: Locale }) {
           <p>
             © {year} {SITE_CONFIG.name} — {dict.footer.rights}
           </p>
-          <div className="flex flex-wrap items-center gap-6">
-            <span>{dict.footer.statusText}</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <StatusBar locale={locale} />
+            <FooterShortcutsTrigger label={dict.shortcuts.title} />
             <Link
               href={localizeHref(locale, '/gizlilik')}
               className="text-[#f0ede6]/80 transition-colors hover:text-[#ff4d00]"

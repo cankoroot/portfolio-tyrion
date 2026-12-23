@@ -106,6 +106,39 @@
   font-size: inherit;
 }
 
+.editorial-prose pre.shiki[data-line-numbers="true"] .line {
+  display: inline-block;
+  width: 100%;
+  padding-right: 1rem;
+  border-left: 2px solid transparent;
+}
+
+.editorial-prose pre.shiki[data-line-numbers="true"] .line[data-line]::before {
+  content: attr(data-line);
+  display: inline-block;
+  width: 2.25rem;
+  margin-right: 1rem;
+  padding-left: 0.25rem;
+  text-align: right;
+  color: rgba(138, 137, 132, 0.55);
+  user-select: none;
+}
+
+.editorial-prose pre.shiki .line[data-highlight="true"] {
+  background-color: rgba(255, 77, 0, 0.1);
+  border-left-color: #ff4d00;
+}
+
+.editorial-prose pre.shiki .line[data-diff="add"] {
+  background-color: rgba(16, 185, 129, 0.12);
+  border-left-color: #10b981;
+}
+
+.editorial-prose pre.shiki .line[data-diff="remove"] {
+  background-color: rgba(244, 63, 94, 0.12);
+  border-left-color: #f43f5e;
+}
+
 .editorial-prose :not(pre) > code {
   font-family: var(--font-mono);
   font-size: 0.84em;
@@ -150,4 +183,82 @@
 .editorial-prose th,
 .editorial-prose td {
   border-color: rgba(240, 237, 230, 0.12);
+}
+
+/* Monochrome dark overrides for @xyflow/react (attribution stays visible) */
+.react-flow__attribution {
+  background: rgba(10, 11, 12, 0.88) !important;
+  color: #8a8984 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 9px !important;
+  padding: 2px 6px !important;
+}
+
+.react-flow__attribution a {
+  color: #a8a7a2 !important;
+}
+
+.react-flow__controls-button {
+  border-radius: 0px !important;
+}
+
+/* Reduced motion protection */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Printable A4 CV layout */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  header,
+  footer,
+  canvas,
+  .carbon-grain,
+  .no-print {
+    display: none !important;
+  }
+
+  article,
+  main {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .cv-section,
+  .cv-block {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  * {
+    color: #111111 !important;
+    background: transparent !important;
+    border-color: #d4d4d8 !important;
+    box-shadow: none !important;
+  }
+
+  a {
+    text-decoration: none !important;
+  }
 }

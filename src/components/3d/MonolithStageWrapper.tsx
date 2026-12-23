@@ -2,6 +2,9 @@
 
 import * as React from 'react';
 import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
+import { CanvasErrorBoundary } from '@/components/ui/CanvasErrorBoundary';
+import { cn } from '@/lib/utils';
 import { MonolithFallback } from './MonolithFallback';
 
 const MonolithStage = dynamic(() => import('./MonolithStage'), {
@@ -43,32 +46,9 @@ function subscribeMedia(callback: () => void): () => void {
   };
 }
 
-interface MonolithErrorBoundaryState {
-  hasError: boolean;
-}
-
-class MonolithErrorBoundary extends React.Component<
-  { children: React.ReactNode },
-  MonolithErrorBoundaryState
-> {
-  constructor(props: { children: React.ReactNode }) {
-    super(props);
-    this.state = { hasError: false };
-  }
-
-  static getDerivedStateFromError(): MonolithErrorBoundaryState {
-    return { hasError: true };
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return <MonolithFallback />;
-    }
-    return this.props.children;
-  }
-}
-
 export function MonolithStageWrapper() {
+  const pathname = usePathname();
+  const isHome = pathname === '/' || pathname === '/tr' || pathname === '/en';
   const [contextLost, setContextLost] = React.useState(false);
 
   const webglReady = React.useSyncExternalStore(
@@ -96,21 +76,25 @@ export function MonolithStageWrapper() {
   }, []);
 
   if (!webglReady || contextLost) {
-    return <MonolithFallback />;
+    return isHome ? <MonolithFallback /> : null;
   }
 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 h-screen w-screen"
+      className={cn(
+        'no-print pointer-events-none fixed inset-0 z-0 h-screen w-screen transition-opacity duration-300',
+        isHome ? 'opacity-100 visible' : 'opacity-0 invisible'
+      )}
     >
-      <MonolithErrorBoundary>
+      <CanvasErrorBoundary fallback={<MonolithFallback />}>
         <MonolithStage
           isDesktop={isDesktop}
           reducedMotion={reducedMotion}
+          active={isHome}
           onContextLost={handleContextLost}
         />
-      </MonolithErrorBoundary>
+      </CanvasErrorBoundary>
     </div>
   );
 }

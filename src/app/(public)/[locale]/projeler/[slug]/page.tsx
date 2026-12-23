@@ -1,17 +1,26 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowUpRight, Check, Code2, Info } from 'lucide-react';
+import { KineticHeading } from '@/components/animations/KineticHeading';
 import { MarkdownArticleClient } from '@/components/blog/MarkdownArticleClient';
-import { ProjectSchematic } from '@/components/projects/ProjectSchematic';
+import { ArchitectureDiagram } from '@/components/lab/ArchitectureDiagram';
+import { InteractivePlayground } from '@/components/lab/InteractivePlayground';
+import { ProjectAdrSection } from '@/components/projects/ProjectAdrSection';
+import { ProjectCoverLightbox } from '@/components/projects/ProjectCoverLightbox';
 import { Badge } from '@/components/ui/badge';
+import { BookmarkButton } from '@/components/ui/BookmarkButton';
 import { Button } from '@/components/ui/button';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import { getDictionary, isValidLocale, LOCALES, localizeHref } from '@/lib/i18n';
 import { renderMarkdown } from '@/lib/markdown';
-import { getProjectBySlug, getProjects } from '@/lib/repositories';
-import { safeExternalUrl, safeMediaPath } from '@/lib/utils';
+import {
+  getChangelogs,
+  getPosts,
+  getProjectBySlug,
+  getProjects,
+} from '@/lib/repositories';
+import { formatDate, safeExternalUrl, safeMediaPath } from '@/lib/utils';
 
 export async function generateStaticParams() {
   const params: Array<{ locale: string; slug: string }> = [];
@@ -60,9 +69,24 @@ export default async function ProjectDetailPage({
   const githubUrl = safeExternalUrl(project.githubUrl);
   const coverImage = safeMediaPath(project.coverImage);
 
-  const architectureRendered = project.architecture
-    ? await renderMarkdown(project.architecture)
-    : null;
+  const [architectureRendered, allPosts, allChangelogs] = await Promise.all([
+    project.architecture
+      ? renderMarkdown(project.architecture)
+      : Promise.resolve(null),
+    project.relatedPostSlugs?.length
+      ? getPosts(locale)
+      : Promise.resolve([]),
+    project.relatedChangelogVersions?.length
+      ? getChangelogs(locale)
+      : Promise.resolve([]),
+  ]);
+
+  const relatedPostSlugSet = new Set(project.relatedPostSlugs ?? []);
+  const relatedPosts = allPosts.filter((p) => relatedPostSlugSet.has(p.slug));
+  const relatedVersionSet = new Set(project.relatedChangelogVersions ?? []);
+  const relatedReleases = allChangelogs.filter((c) =>
+    relatedVersionSet.has(c.version)
+  );
 
   return (
     <article className="mx-auto max-w-6xl px-4 pb-28 pt-28 sm:px-6 sm:pt-32 lg:px-8">
@@ -86,14 +110,18 @@ export default async function ProjectDetailPage({
           </span>
         </div>
 
-        <h1 className="font-display mt-5 text-4xl font-semibold tracking-[-0.04em] text-[#f0ede6] uppercase sm:text-6xl">
+        <KineticHeading
+          as="h1"
+          intensity={0.75}
+          className="font-display mt-5 text-4xl font-semibold tracking-[-0.04em] text-[#f0ede6] uppercase sm:text-6xl"
+        >
           {project.title}
-        </h1>
+        </KineticHeading>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#8a8984] sm:text-lg">
           {project.tagline}
         </p>
 
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-8 flex flex-wrap items-center gap-3">
           {liveUrl ? (
             <Button asChild variant="primary">
               <a href={liveUrl} target="_blank" rel="noopener noreferrer">
@@ -110,18 +138,26 @@ export default async function ProjectDetailPage({
               </a>
             </Button>
           ) : null}
+          <BookmarkButton
+            locale={locale}
+            kind="project"
+            slug={project.slug}
+            title={project.title}
+            href={localizeHref(locale, `/projeler/${encodeURIComponent(project.slug)}`)}
+          />
         </div>
       </header>
 
       {coverImage ? (
-        <figure className="mt-10 overflow-hidden rounded-[2px] border border-[#f0ede6]/16 bg-[#121316]">
-          <Image
+        <figure className="mt-10 overflow-hidden rounded-[2px]">
+          <ProjectCoverLightbox
             src={coverImage}
             alt={project.title}
-            width={1600}
-            height={900}
+            caption={project.tagline}
+            gallery={project.gallery}
+            sizes="(max-width: 1152px) 100vw, 1152px"
             priority
-            className="aspect-[16/9] w-full object-cover"
+            openLabel={dict.projects.expandCover}
           />
         </figure>
       ) : null}
@@ -142,8 +178,19 @@ export default async function ProjectDetailPage({
       ) : null}
 
       <section className="mt-14">
-        <ProjectSchematic slug={project.slug} locale={locale} />
+        {project.architectureGraph ? (
+          <ArchitectureDiagram graph={project.architectureGraph} locale={locale} />
+        ) : null}
       </section>
+
+      {project.playgroundPreset ? (
+        <section className="mt-10">
+          <InteractivePlayground
+            locale={locale}
+            initialPreset={project.playgroundPreset}
+          />
+        </section>
+      ) : null}
 
       <div className="mt-14 grid gap-10 lg:grid-cols-12">
         <div className="space-y-10 lg:col-span-8">
@@ -210,6 +257,78 @@ export default async function ProjectDetailPage({
           </HardwareModule>
         </aside>
       </div>
+
+      {project.adrs && project.adrs.length > 0 ? (
+        <div className="mt-14">
+          <ProjectAdrSection adrs={project.adrs} locale={locale} />
+        </div>
+      ) : null}
+
+      {relatedPosts.length > 0 || relatedReleases.length > 0 ? (
+        <section className="mt-14 grid gap-8 border-t border-[#f0ede6]/12 pt-10 md:grid-cols-2">
+          {relatedPosts.length > 0 ? (
+            <div className="space-y-4">
+              <h2 className="font-mono text-xs tracking-[0.18em] text-[#ff4d00] uppercase">
+                {`06 // ${dict.projects.relatedPosts}`}
+              </h2>
+              <div className="divide-y divide-[#f0ede6]/10 border-y border-[#f0ede6]/10">
+                {relatedPosts.map((post) => (
+                  <Link
+                    key={post.id}
+                    href={localizeHref(
+                      locale,
+                      `/blog/${encodeURIComponent(post.slug)}`
+                    )}
+                    className="group flex items-start justify-between gap-3 py-4"
+                  >
+                    <div className="space-y-1">
+                      <p className="font-display text-sm font-medium text-[#f0ede6] transition-colors group-hover:text-[#ff4d00]">
+                        {post.title}
+                      </p>
+                      <p className="font-mono text-[10px] text-[#8a8984] uppercase">
+                        {`${dict.blog.types[post.type]} · ${formatDate(post.publishedAt, locale)}`}
+                      </p>
+                    </div>
+                    <ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 text-[#8a8984] group-hover:text-[#ff4d00]" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {relatedReleases.length > 0 ? (
+            <div className="space-y-4">
+              <h2 className="font-mono text-xs tracking-[0.18em] text-[#ff4d00] uppercase">
+                {`07 // ${dict.projects.relatedReleases}`}
+              </h2>
+              <div className="divide-y divide-[#f0ede6]/10 border-y border-[#f0ede6]/10">
+                {relatedReleases.map((release) => (
+                  <Link
+                    key={release.id}
+                    href={localizeHref(
+                      locale,
+                      `/gunluk#release-${encodeURIComponent(release.version)}`
+                    )}
+                    className="group flex items-start justify-between gap-3 py-4"
+                  >
+                    <div className="space-y-1">
+                      <p className="font-mono text-xs font-medium text-[#ff4d00]">
+                        {release.version}
+                      </p>
+                      <p className="text-sm text-[#f0ede6]/90 transition-colors group-hover:text-[#ff4d00]">
+                        {release.title}
+                      </p>
+                    </div>
+                    <time className="shrink-0 font-mono text-[10px] text-[#8a8984]">
+                      {formatDate(release.releasedAt, locale)}
+                    </time>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {/* Restrained AS-IS Technical & Code Disclaimer */}
       <footer className="mt-16 border-t border-[#f0ede6]/12 pt-6">
