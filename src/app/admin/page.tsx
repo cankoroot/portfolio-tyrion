@@ -16,7 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import { getAdminAuthContext } from '@/lib/admin-auth';
-import { getPrismaClient } from '@/lib/db';
+import { formatSafeDbError, getPrismaClient } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
@@ -114,25 +114,73 @@ export default async function AdminOverviewPage() {
     );
   }
 
-  const [
-    totalProjects,
-    publishedPosts,
-    draftProjects,
-    draftPosts,
-    draftChangelogs,
-    unreadMessages,
-    openChats,
-    siteNow,
-  ] = await Promise.all([
-    prisma.project.count(),
-    prisma.post.count({ where: { published: true } }),
-    prisma.project.count({ where: { published: false } }),
-    prisma.post.count({ where: { published: false } }),
-    prisma.changelog.count({ where: { published: false } }),
-    prisma.contactMessage.count({ where: { status: 'NEW' } }),
-    prisma.chatSession.count({ where: { status: 'OPEN' } }),
-    prisma.siteNow.findUnique({ where: { slug: 'default' } }),
-  ]);
+  let totalProjects = 0;
+  let publishedPosts = 0;
+  let draftProjects = 0;
+  let draftPosts = 0;
+  let draftChangelogs = 0;
+  let unreadMessages = 0;
+  let openChats = 0;
+  let siteNow: Awaited<ReturnType<typeof prisma.siteNow.findUnique>> = null;
+  let dbFailed = false;
+
+  try {
+    [
+      totalProjects,
+      publishedPosts,
+      draftProjects,
+      draftPosts,
+      draftChangelogs,
+      unreadMessages,
+      openChats,
+      siteNow,
+    ] = await Promise.all([
+      prisma.project.count(),
+      prisma.post.count({ where: { published: true } }),
+      prisma.project.count({ where: { published: false } }),
+      prisma.post.count({ where: { published: false } }),
+      prisma.changelog.count({ where: { published: false } }),
+      prisma.contactMessage.count({ where: { status: 'NEW' } }),
+      prisma.chatSession.count({ where: { status: 'OPEN' } }),
+      prisma.siteNow.findUnique({ where: { slug: 'default' } }),
+    ]);
+  } catch (err) {
+    dbFailed = true;
+    console.error('[admin] Database query failed:', formatSafeDbError(err));
+  }
+
+  if (dbFailed) {
+    return (
+      <AdminShell
+        activePath="/admin"
+        authMode={auth.mode}
+        adminEmail={auth.email}
+      >
+        <HardwareModule
+          tone="chassis"
+          className="flex flex-col items-start justify-between gap-4 border-[#ff4d00]/50 p-6 sm:flex-row sm:items-center"
+        >
+          <div className="flex items-start gap-3">
+            <Database className="mt-0.5 h-5 w-5 shrink-0 text-[#ff4d00]" />
+            <div>
+              <p className="text-sm font-medium text-[#f0ede6]">
+                Veritabanı sorgusu geçici olarak başarısız oldu
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#8a8984]">
+                Yönetim özeti şu anda yüklenemedi. Bağlantı ayarlarını kontrol edip
+                tekrar deneyin.
+              </p>
+            </div>
+          </div>
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/admin" prefetch={false}>
+              Tekrar Dene
+            </Link>
+          </Button>
+        </HardwareModule>
+      </AdminShell>
+    );
+  }
 
   const totalDrafts = draftProjects + draftPosts + draftChangelogs;
 

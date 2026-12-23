@@ -71,6 +71,11 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  const cookieMap = new Map<string, string>();
+  for (const cookie of request.cookies.getAll()) {
+    cookieMap.set(cookie.name, cookie.value);
+  }
+
   const pendingCookies: Array<{
     name: string;
     value: string;
@@ -80,9 +85,22 @@ export async function GET(request: NextRequest) {
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll() {
-        return request.cookies.getAll();
+        return Array.from(cookieMap.entries(), ([name, value]) => ({
+          name,
+          value,
+        }));
       },
       setAll(cookiesToSet) {
+        for (const { name, value, options } of cookiesToSet) {
+          const isExpired =
+            options?.expires !== undefined &&
+            new Date(options.expires).getTime() <= Date.now();
+          if (!value || options?.maxAge === 0 || isExpired) {
+            cookieMap.delete(name);
+          } else {
+            cookieMap.set(name, value);
+          }
+        }
         pendingCookies.push(...cookiesToSet);
       },
     },

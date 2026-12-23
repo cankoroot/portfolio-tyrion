@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import nowFallback from '@/data/now.json';
 import { getAdminAuthContext } from '@/lib/admin-auth';
-import { getPrismaClient } from '@/lib/db';
+import { formatSafeDbError, getPrismaClient } from '@/lib/db';
 import type { SiteNowStatusMode } from '@/types/content';
 
 export const dynamic = 'force-dynamic';
@@ -81,10 +81,55 @@ export default async function AdminChangelogPage() {
     );
   }
 
-  const [siteNow, changelogs] = await Promise.all([
-    prisma.siteNow.findUnique({ where: { slug: 'default' } }),
-    prisma.changelog.findMany({ orderBy: { releasedAt: 'desc' } }),
-  ]);
+  let siteNow: Awaited<ReturnType<typeof prisma.siteNow.findUnique>> = null;
+  let changelogs: Awaited<ReturnType<typeof prisma.changelog.findMany>> = [];
+  let dbFailed = false;
+
+  try {
+    [siteNow, changelogs] = await Promise.all([
+      prisma.siteNow.findUnique({ where: { slug: 'default' } }),
+      prisma.changelog.findMany({ orderBy: { releasedAt: 'desc' } }),
+    ]);
+  } catch (err) {
+    dbFailed = true;
+    console.error(
+      '[admin/gunluk] Database query failed:',
+      formatSafeDbError(err)
+    );
+  }
+
+  if (dbFailed) {
+    return (
+      <AdminShell
+        activePath="/admin/gunluk"
+        authMode={auth.mode}
+        adminEmail={auth.email}
+      >
+        <HardwareModule
+          tone="chassis"
+          className="flex flex-col items-start justify-between gap-4 border-[#ff4d00]/50 p-6 sm:flex-row sm:items-center"
+        >
+          <div className="flex items-start gap-3">
+            <Database className="mt-0.5 h-5 w-5 shrink-0 text-[#ff4d00]" />
+            <div>
+              <p className="text-sm font-medium text-[#f0ede6]">
+                Veritabanı sorgusu geçici olarak başarısız oldu
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#8a8984]">
+                Günlük ve SiteNow kayıtları şu anda yüklenemedi. Bağlantı
+                ayarlarını kontrol edip tekrar deneyin.
+              </p>
+            </div>
+          </div>
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/admin/gunluk" prefetch={false}>
+              Tekrar Dene
+            </Link>
+          </Button>
+        </HardwareModule>
+      </AdminShell>
+    );
+  }
 
   const initialSiteNow: AdminSiteNowRow = siteNow
     ? {

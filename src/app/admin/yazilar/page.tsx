@@ -8,7 +8,7 @@ import { AdminShell } from '@/components/admin/AdminShell';
 import { Button } from '@/components/ui/button';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import { getAdminAuthContext } from '@/lib/admin-auth';
-import { getPrismaClient } from '@/lib/db';
+import { formatSafeDbError, getPrismaClient } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,9 +65,53 @@ export default async function AdminPostsPage() {
     );
   }
 
-  const posts = await prisma.post.findMany({
-    orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
-  });
+  let posts: Awaited<ReturnType<typeof prisma.post.findMany>> = [];
+  let dbFailed = false;
+
+  try {
+    posts = await prisma.post.findMany({
+      orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+    });
+  } catch (err) {
+    dbFailed = true;
+    console.error(
+      '[admin/yazilar] Database query failed:',
+      formatSafeDbError(err)
+    );
+  }
+
+  if (dbFailed) {
+    return (
+      <AdminShell
+        activePath="/admin/yazilar"
+        authMode={auth.mode}
+        adminEmail={auth.email}
+      >
+        <HardwareModule
+          tone="chassis"
+          className="flex flex-col items-start justify-between gap-4 border-[#ff4d00]/50 p-6 sm:flex-row sm:items-center"
+        >
+          <div className="flex items-start gap-3">
+            <Database className="mt-0.5 h-5 w-5 shrink-0 text-[#ff4d00]" />
+            <div>
+              <p className="text-sm font-medium text-[#f0ede6]">
+                Veritabanı sorgusu geçici olarak başarısız oldu
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#8a8984]">
+                Yazı ve haber kayıtları şu anda yüklenemedi. Bağlantı ayarlarını
+                kontrol edip tekrar deneyin.
+              </p>
+            </div>
+          </div>
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/admin/yazilar" prefetch={false}>
+              Tekrar Dene
+            </Link>
+          </Button>
+        </HardwareModule>
+      </AdminShell>
+    );
+  }
 
   const rows: AdminPostRow[] = posts.map((row) => ({
     id: row.id,

@@ -56,40 +56,49 @@ export async function getAdminAuthContext(): Promise<AdminAuthContext> {
     };
   }
 
-  const supabase = await createSupabaseServerAuthClient();
-  if (!supabase) {
-    return {
-      authorized: false,
-      mode: 'supabase',
-      email: null,
-      reason: 'Supabase Auth client could not be initialized.',
-    };
-  }
+  try {
+    const supabase = await createSupabaseServerAuthClient();
+    if (!supabase) {
+      return {
+        authorized: false,
+        mode: 'supabase',
+        email: null,
+        reason: 'Supabase Auth client could not be initialized.',
+      };
+    }
 
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data?.user) {
-    return {
-      authorized: false,
-      mode: 'supabase',
-      email: null,
-      reason: 'Unauthorized: active admin session required.',
-    };
-  }
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data?.user) {
+      return {
+        authorized: false,
+        mode: 'supabase',
+        email: null,
+        reason: 'Unauthorized: active admin session required.',
+      };
+    }
 
-  if (!isAdminUserClaimsAuthorized(data.user)) {
+    if (!isAdminUserClaimsAuthorized(data.user)) {
+      return {
+        authorized: false,
+        mode: 'supabase',
+        email: data.user.email ?? null,
+        reason: 'Forbidden: account lacks admin authorization.',
+      };
+    }
+
     return {
-      authorized: false,
+      authorized: true,
       mode: 'supabase',
       email: data.user.email ?? null,
-      reason: 'Forbidden: account lacks admin authorization.',
+    };
+  } catch {
+    return {
+      authorized: false,
+      mode: 'supabase',
+      email: null,
+      reason: 'Auth verification failed.',
     };
   }
-
-  return {
-    authorized: true,
-    mode: 'supabase',
-    email: data.user.email ?? null,
-  };
 }
 
 export async function requireAdmin(): Promise<AdminAuthContext> {
