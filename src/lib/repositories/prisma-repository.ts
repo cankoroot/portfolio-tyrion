@@ -12,12 +12,16 @@ import {
 } from '@/lib/architecture-graphs';
 import { safeExternalUrl, safeMediaPath } from '@/lib/utils';
 import type {
+  ArchitectureGraphData,
   ContactMessageInput,
   Locale,
   LocalizedChangelog,
   LocalizedPost,
   LocalizedProject,
   LocalizedProjectMetric,
+  PlaygroundPresetId,
+  SiteNowData,
+  SiteNowStatusMode,
 } from '@/types/content';
 import type {
   ChangelogQueryOptions,
@@ -31,6 +35,48 @@ function normalizeLimit(limit: number | undefined): number | undefined {
     return undefined;
   }
   return Math.min(Math.floor(limit), 100);
+}
+
+const VALID_PRESETS = new Set<PlaygroundPresetId>([
+  'motion',
+  'queue',
+  'sync',
+  'shader',
+]);
+
+function parsePlaygroundPreset(
+  raw: string | null | undefined,
+  fallback: PlaygroundPresetId | undefined
+): PlaygroundPresetId | undefined {
+  if (raw && VALID_PRESETS.has(raw as PlaygroundPresetId)) {
+    return raw as PlaygroundPresetId;
+  }
+  return fallback;
+}
+
+function parseArchitectureGraph(
+  raw: unknown,
+  fallback: ArchitectureGraphData | undefined
+): ArchitectureGraphData | undefined {
+  if (
+    typeof raw === 'object' &&
+    raw !== null &&
+    !Array.isArray(raw) &&
+    'nodes' in raw &&
+    'edges' in raw &&
+    Array.isArray((raw as { nodes: unknown }).nodes) &&
+    Array.isArray((raw as { edges: unknown }).edges)
+  ) {
+    return raw as ArchitectureGraphData;
+  }
+  return fallback;
+}
+
+function parseStatusMode(raw: string | null | undefined): SiteNowStatusMode {
+  if (raw === 'coding' || raw === 'available' || raw === 'afk') {
+    return raw;
+  }
+  return 'auto';
 }
 
 function parseMetrics(raw: unknown, locale: Locale): LocalizedProjectMetric[] {
@@ -97,6 +143,8 @@ export class PrismaContentRepository implements ContentRepository {
         year: true,
         status: true,
         metrics: true,
+        architectureGraph: true,
+        playgroundPreset: true,
         featured: true,
         sortOrder: true,
       },
@@ -120,8 +168,14 @@ export class PrismaContentRepository implements ContentRepository {
       metrics: parseMetrics(row.metrics, locale),
       featured: row.featured,
       sortOrder: row.sortOrder,
-      architectureGraph: getArchitectureGraph(row.slug),
-      playgroundPreset: getProjectPlaygroundPreset(row.slug),
+      architectureGraph: parseArchitectureGraph(
+        row.architectureGraph,
+        getArchitectureGraph(row.slug)
+      ),
+      playgroundPreset: parsePlaygroundPreset(
+        row.playgroundPreset,
+        getProjectPlaygroundPreset(row.slug)
+      ),
       adrs: getProjectAdrs(row.slug, locale),
       gallery: getProjectGallery(row.slug, locale),
       relatedPostSlugs: getProjectRelatedPostSlugs(row.slug),
@@ -159,6 +213,8 @@ export class PrismaContentRepository implements ContentRepository {
         year: true,
         status: true,
         metrics: true,
+        architectureGraph: true,
+        playgroundPreset: true,
         featured: true,
         sortOrder: true,
       },
@@ -186,8 +242,14 @@ export class PrismaContentRepository implements ContentRepository {
       metrics: parseMetrics(row.metrics, locale),
       featured: row.featured,
       sortOrder: row.sortOrder,
-      architectureGraph: getArchitectureGraph(row.slug),
-      playgroundPreset: getProjectPlaygroundPreset(row.slug),
+      architectureGraph: parseArchitectureGraph(
+        row.architectureGraph,
+        getArchitectureGraph(row.slug)
+      ),
+      playgroundPreset: parsePlaygroundPreset(
+        row.playgroundPreset,
+        getProjectPlaygroundPreset(row.slug)
+      ),
       adrs: getProjectAdrs(row.slug, locale),
       gallery: getProjectGallery(row.slug, locale),
       relatedPostSlugs: getProjectRelatedPostSlugs(row.slug),
@@ -222,6 +284,7 @@ export class PrismaContentRepository implements ContentRepository {
         readingTimeMin: true,
         sourceName: true,
         sourceUrl: true,
+        playgroundPreset: true,
         featured: true,
         publishedAt: true,
         createdAt: true,
@@ -241,7 +304,10 @@ export class PrismaContentRepository implements ContentRepository {
       sourceUrl: safeExternalUrl(row.sourceUrl),
       featured: row.featured,
       publishedAt: (row.publishedAt ?? row.createdAt).toISOString(),
-      playgroundPreset: getPostPlaygroundPreset(row.slug),
+      playgroundPreset: parsePlaygroundPreset(
+        row.playgroundPreset,
+        getPostPlaygroundPreset(row.slug)
+      ),
       relatedProjectSlugs: getPostRelatedProjectSlugs(row.slug),
     }));
   }
@@ -269,6 +335,7 @@ export class PrismaContentRepository implements ContentRepository {
         readingTimeMin: true,
         sourceName: true,
         sourceUrl: true,
+        playgroundPreset: true,
         featured: true,
         publishedAt: true,
         createdAt: true,
@@ -292,7 +359,10 @@ export class PrismaContentRepository implements ContentRepository {
       sourceUrl: safeExternalUrl(row.sourceUrl),
       featured: row.featured,
       publishedAt: (row.publishedAt ?? row.createdAt).toISOString(),
-      playgroundPreset: getPostPlaygroundPreset(row.slug),
+      playgroundPreset: parsePlaygroundPreset(
+        row.playgroundPreset,
+        getPostPlaygroundPreset(row.slug)
+      ),
       relatedProjectSlugs: getPostRelatedProjectSlugs(row.slug),
     };
   }
@@ -333,6 +403,42 @@ export class PrismaContentRepository implements ContentRepository {
       tags: row.tags,
       releasedAt: row.releasedAt.toISOString(),
     }));
+  }
+
+  async getSiteNow(): Promise<SiteNowData | null> {
+    const row = await this.prisma.siteNow.findUnique({
+      where: { slug: 'default' },
+    });
+    if (!row) {
+      return null;
+    }
+    return {
+      slug: row.slug,
+      activeProject: {
+        tr: row.activeProjectTr,
+        en: row.activeProjectEn,
+        slug: row.activeProjectSlug,
+        descTr: row.activeProjectDescTr,
+        descEn: row.activeProjectDescEn,
+        progress: row.progress,
+      },
+      reading: {
+        title: row.readingTitle,
+        author: row.readingAuthor,
+        url: safeExternalUrl(row.readingUrl),
+      },
+      learning: {
+        tech: row.learningTech,
+        noteTr: row.learningNoteTr,
+        noteEn: row.learningNoteEn,
+      },
+      statusNote: {
+        tr: row.statusNoteTr,
+        en: row.statusNoteEn,
+      },
+      statusMode: parseStatusMode(row.statusMode),
+      updatedAt: row.updatedAt.toISOString(),
+    };
   }
 
   async createContactMessage(

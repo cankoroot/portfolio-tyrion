@@ -4,15 +4,51 @@ import { HardwareModule } from '@/components/ui/hardware-module';
 import nowData from '@/data/now.json';
 import { getDictionary, localizeHref } from '@/lib/i18n';
 import { formatDate, safeExternalUrl } from '@/lib/utils';
-import type { Locale } from '@/types/content';
+import type { Locale, SiteNowData } from '@/types/content';
 
-export function NowWidget({ locale }: { locale: Locale }) {
+export function NowWidget({
+  locale,
+  data,
+}: {
+  locale: Locale;
+  data?: SiteNowData | null;
+}) {
   const dict = getDictionary(locale).now;
-  const readingUrl = safeExternalUrl(nowData.reading.url);
+
+  const projectName = data
+    ? data.activeProject[locale]
+    : nowData.activeProject.name;
+  const projectSlug = data
+    ? data.activeProject.slug
+    : nowData.activeProject.slug;
+  const projectDesc = data
+    ? locale === 'tr'
+      ? data.activeProject.descTr
+      : data.activeProject.descEn
+    : nowData.activeProject.description[locale];
+  const rawProgress = data
+    ? data.activeProject.progress
+    : nowData.activeProject.progress;
   const progress = Math.max(
     0,
-    Math.min(100, Number.isFinite(nowData.activeProject.progress) ? nowData.activeProject.progress : 0)
+    Math.min(100, Number.isFinite(rawProgress) ? rawProgress : 0)
   );
+
+  const readingTitle = data ? data.reading.title : nowData.reading.title;
+  const readingAuthor = data ? data.reading.author : nowData.reading.author;
+  const readingUrl = safeExternalUrl(
+    data ? data.reading.url : nowData.reading.url
+  );
+
+  const learningTech = data ? data.learning.tech : nowData.learning.topic;
+  const learningNote = data
+    ? locale === 'tr'
+      ? data.learning.noteTr
+      : data.learning.noteEn
+    : nowData.learning.note[locale];
+
+  const statusNote = data ? data.statusNote[locale] : nowData.statusNote[locale];
+  const updatedAt = data ? data.updatedAt : nowData.updatedAt;
 
   return (
     <div className="space-y-4">
@@ -26,7 +62,7 @@ export function NowWidget({ locale }: { locale: Locale }) {
           </h2>
         </div>
         <p className="font-mono text-[10px] tracking-[0.14em] text-[#8a8984] uppercase">
-          {`${dict.updatedAt}: ${formatDate(nowData.updatedAt, locale)}`}
+          {`${dict.updatedAt}: ${formatDate(updatedAt, locale)}`}
         </p>
       </div>
 
@@ -41,10 +77,10 @@ export function NowWidget({ locale }: { locale: Locale }) {
               <span>{`${dict.progressLabel}: ${progress}%`}</span>
             </div>
             <h3 className="font-display mt-3 text-xl font-semibold text-[#f0ede6]">
-              {nowData.activeProject.name}
+              {projectName}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-[#8a8984] sm:text-sm">
-              {nowData.activeProject.description[locale]}
+              {projectDesc}
             </p>
           </div>
 
@@ -58,7 +94,7 @@ export function NowWidget({ locale }: { locale: Locale }) {
             <Link
               href={localizeHref(
                 locale,
-                `/projeler/${encodeURIComponent(nowData.activeProject.slug)}`
+                `/projeler/${encodeURIComponent(projectSlug)}`
               )}
               className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.14em] text-[#f0ede6] uppercase transition-colors hover:text-[#ff4d00]"
             >
@@ -75,10 +111,10 @@ export function NowWidget({ locale }: { locale: Locale }) {
               <span>{dict.reading}</span>
             </p>
             <h3 className="font-display mt-3 text-base font-semibold leading-snug text-[#f0ede6]">
-              {nowData.reading.title}
+              {readingTitle}
             </h3>
             <p className="mt-1 font-mono text-[11px] text-[#8a8984]">
-              {nowData.reading.author}
+              {readingAuthor}
             </p>
           </div>
 
@@ -102,15 +138,15 @@ export function NowWidget({ locale }: { locale: Locale }) {
               <span>{dict.learning}</span>
             </p>
             <h3 className="font-display mt-3 text-sm font-semibold text-[#f0ede6]">
-              {nowData.learning.topic}
+              {learningTech}
             </h3>
             <p className="mt-1.5 text-xs leading-relaxed text-[#8a8984]">
-              {nowData.learning.note[locale]}
+              {learningNote}
             </p>
           </div>
           <p className="mt-4 flex items-start gap-1.5 border-t border-[#f0ede6]/10 pt-3 font-mono text-[10px] text-[#f0ede6]/75">
             <Radio className="mt-0.5 h-3 w-3 shrink-0 text-[#ff4d00]" />
-            <span>{nowData.statusNote[locale]}</span>
+            <span>{statusNote}</span>
           </p>
         </HardwareModule>
       </div>

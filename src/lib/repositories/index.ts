@@ -8,6 +8,7 @@ import type {
   PostType,
   ProjectCategory,
   SearchIndexItem,
+  SiteNowData,
 } from '@/types/content';
 import { MockContentRepository } from './mock-repository';
 import { PrismaContentRepository } from './prisma-repository';
@@ -27,17 +28,41 @@ export function getRepository(): ContentRepository {
   return mockRepository;
 }
 
+async function withDbFallback<T>(
+  primary: () => Promise<T>,
+  fallback: () => Promise<T>
+): Promise<T> {
+  if (!hasDatabaseUrl()) {
+    return fallback();
+  }
+  try {
+    return await primary();
+  } catch {
+    // Only fall back to mock/static data on actual DB connection/query failure.
+    // Never fall back when the DB responds with an intentional empty [] or null.
+    return fallback();
+  }
+}
+
 export const getProjects = cache(
   async (
     locale: Locale,
     category?: ProjectCategory,
     featuredOnly?: boolean,
     limit?: number
-  ) => getRepository().getProjects(locale, { category, featuredOnly, limit })
+  ) =>
+    withDbFallback(
+      () =>
+        getRepository().getProjects(locale, { category, featuredOnly, limit }),
+      () => mockRepository.getProjects(locale, { category, featuredOnly, limit })
+    )
 );
 
 export const getProjectBySlug = cache(async (locale: Locale, slug: string) =>
-  getRepository().getProjectBySlug(locale, slug)
+  withDbFallback(
+    () => getRepository().getProjectBySlug(locale, slug),
+    () => mockRepository.getProjectBySlug(locale, slug)
+  )
 );
 
 export const getPosts = cache(
@@ -47,25 +72,42 @@ export const getPosts = cache(
     tag?: string,
     featuredOnly?: boolean,
     limit?: number
-  ) => getRepository().getPosts(locale, { type, tag, featuredOnly, limit })
+  ) =>
+    withDbFallback(
+      () => getRepository().getPosts(locale, { type, tag, featuredOnly, limit }),
+      () => mockRepository.getPosts(locale, { type, tag, featuredOnly, limit })
+    )
 );
 
 export const getPostBySlug = cache(async (locale: Locale, slug: string) =>
-  getRepository().getPostBySlug(locale, slug)
+  withDbFallback(
+    () => getRepository().getPostBySlug(locale, slug),
+    () => mockRepository.getPostBySlug(locale, slug)
+  )
 );
 
 export const getChangelogs = cache(
   async (locale: Locale, type?: ChangelogType, limit?: number) =>
-    getRepository().getChangelogs(locale, { type, limit })
+    withDbFallback(
+      () => getRepository().getChangelogs(locale, { type, limit }),
+      () => mockRepository.getChangelogs(locale, { type, limit })
+    )
+);
+
+export const getSiteNow = cache(
+  async (): Promise<SiteNowData | null> =>
+    withDbFallback(
+      () => getRepository().getSiteNow(),
+      () => mockRepository.getSiteNow()
+    )
 );
 
 export const getSearchIndex = cache(
   async (locale: Locale): Promise<SearchIndexItem[]> => {
-    const repo = getRepository();
     const [projects, posts, changelogs] = await Promise.all([
-      repo.getProjects(locale),
-      repo.getPosts(locale),
-      repo.getChangelogs(locale),
+      getProjects(locale),
+      getPosts(locale),
+      getChangelogs(locale),
     ]);
 
     const items: SearchIndexItem[] = [

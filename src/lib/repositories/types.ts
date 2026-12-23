@@ -7,6 +7,7 @@ import type {
   LocalizedProject,
   PostType,
   ProjectCategory,
+  SiteNowData,
 } from '@/types/content';
 
 export interface ProjectQueryOptions {
@@ -42,5 +43,6 @@ export interface ContentRepository {
     locale: Locale,
     options?: ChangelogQueryOptions
   ): Promise<LocalizedChangelog[]>;
+  getSiteNow(): Promise<SiteNowData | null>;
   createContactMessage(input: ContactMessageInput): Promise<{ id: string }>;
 }

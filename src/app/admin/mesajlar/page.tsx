@@ -1,35 +1,95 @@
-import { Lock } from 'lucide-react';
+import Link from 'next/link';
+import { Database, Lock } from 'lucide-react';
+import {
+  AdminMessagesClient,
+  type AdminMessageRow,
+} from '@/components/admin/AdminMessagesClient';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { Button } from '@/components/ui/button';
 import { HardwareModule } from '@/components/ui/hardware-module';
+import { getAdminAuthContext } from '@/lib/admin-auth';
+import { getPrismaClient } from '@/lib/db';
 
-export default function AdminMessagesPage() {
-  return (
-    <AdminShell activePath="/admin/mesajlar">
-      <div className="space-y-6">
-        <header className="border-b border-[#f0ede6]/12 pb-5">
-          <p className="font-mono text-xs tracking-[0.16em] text-[#ff4d00] uppercase">
-            {'ADMIN // MESAJLAR'}
-          </p>
-          <h1 className="font-display mt-2 text-2xl font-semibold tracking-[-0.025em] text-[#f0ede6] uppercase">
-            İletişim Mesajları
-          </h1>
-        </header>
+export const dynamic = 'force-dynamic';
 
+export default async function AdminMessagesPage() {
+  const auth = await getAdminAuthContext();
+
+  if (!auth.authorized) {
+    return (
+      <AdminShell activePath="/admin/mesajlar" authMode={auth.mode}>
         <HardwareModule
           tone="chassis"
-          className="flex flex-col items-center justify-center px-6 py-16 text-center"
+          className="mx-auto flex max-w-lg flex-col items-center justify-center px-6 py-16 text-center"
         >
           <Lock className="h-6 w-6 text-[#ff4d00]" />
-          <p className="mt-4 text-sm font-medium text-[#f0ede6]">
-            PII Korumalı — Sıfır Veri Sorgusu (401)
-          </p>
-          <p className="mt-1.5 max-w-md text-xs text-[#8a8984]">
-            KVKK ve RLS politikaları gereği Supabase Auth oturum kontrolü aktif
-            olmadan <code className="font-mono text-[#ff4d00]">contact_messages</code>{' '}
+          <h1 className="font-display mt-4 text-xl font-semibold text-[#f0ede6] uppercase">
+            Yetkisiz Erişim (HTTP 401)
+          </h1>
+          <p className="mt-2 text-xs leading-relaxed text-[#8a8984]">
+            KVKK ve RLS politikaları gereği doğrulanmış yönetici oturumu olmadan{' '}
+            <code className="font-mono text-[#ff4d00]">contact_messages</code>{' '}
             tablosuna hiçbir okuma veya listeleme sorgusu yapılmaz.
           </p>
+          <div className="mt-6">
+            <Button asChild variant="primary" size="sm">
+              <Link href="/admin/login">Giriş Ekranına Git</Link>
+            </Button>
+          </div>
         </HardwareModule>
-      </div>
+      </AdminShell>
+    );
+  }
+
+  const prisma = getPrismaClient();
+
+  if (!prisma) {
+    return (
+      <AdminShell
+        activePath="/admin/mesajlar"
+        authMode={auth.mode}
+        adminEmail={auth.email}
+      >
+        <HardwareModule
+          tone="chassis"
+          className="flex items-start gap-3 border-[#ff4d00]/50 p-6 text-sm text-[#f0ede6]"
+        >
+          <Database className="mt-0.5 h-5 w-5 shrink-0 text-[#ff4d00]" />
+          <div>
+            <p className="font-medium">Veritabanı bağlantısı kullanılamıyor</p>
+            <p className="mt-1 text-xs text-[#8a8984]">
+              İletişim mesajları yüklenemedi. Ortam bağlantısını kontrol edin.
+            </p>
+          </div>
+        </HardwareModule>
+      </AdminShell>
+    );
+  }
+
+  const messages = await prisma.contactMessage.findMany({
+    orderBy: { createdAt: 'desc' },
+  });
+
+  const rows: AdminMessageRow[] = messages.map((row) => ({
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    subject: row.subject,
+    message: row.message,
+    status: row.status,
+    policyVersion: row.policyVersion,
+    crossBorderConsent: row.crossBorderConsent,
+    expiresAt: row.expiresAt.toISOString(),
+    createdAt: row.createdAt.toISOString(),
+  }));
+
+  return (
+    <AdminShell
+      activePath="/admin/mesajlar"
+      authMode={auth.mode}
+      adminEmail={auth.email}
+    >
+      <AdminMessagesClient initialMessages={rows} />
     </AdminShell>
   );
 }

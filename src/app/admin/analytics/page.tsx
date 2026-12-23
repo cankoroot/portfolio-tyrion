@@ -37,7 +37,11 @@ export default async function AdminAnalyticsPage() {
   }
 
   return (
-    <AdminShell activePath="/admin/analytics" authMode={auth.mode}>
+    <AdminShell
+      activePath="/admin/analytics"
+      authMode={auth.mode}
+      adminEmail={auth.email}
+    >
       <AdminAnalyticsClient mode={auth.mode === 'demo' ? 'demo' : 'supabase'} />
     </AdminShell>
   );

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import nowData from '@/data/now.json';
 import {
   getArchitectureGraph,
   getPostPlaygroundPreset,
@@ -24,6 +25,8 @@ import type {
   LocalizedChangelog,
   LocalizedPost,
   LocalizedProject,
+  SiteNowData,
+  SiteNowStatusMode,
 } from '@/types/content';
 import type {
   ChangelogQueryOptions,
@@ -197,6 +200,39 @@ export class MockContentRepository implements ContentRepository {
     }
 
     return rows.map((row) => mapChangelog(row, locale));
+  }
+
+  async getSiteNow(): Promise<SiteNowData | null> {
+    const mode = nowData.statusMode;
+    const statusMode: SiteNowStatusMode =
+      mode === 'coding' || mode === 'available' || mode === 'afk' ? mode : 'auto';
+    return {
+      slug: 'default',
+      activeProject: {
+        tr: nowData.activeProject.name,
+        en: nowData.activeProject.name,
+        slug: nowData.activeProject.slug,
+        descTr: nowData.activeProject.description.tr,
+        descEn: nowData.activeProject.description.en,
+        progress: nowData.activeProject.progress,
+      },
+      reading: {
+        title: nowData.reading.title,
+        author: nowData.reading.author,
+        url: safeExternalUrl(nowData.reading.url),
+      },
+      learning: {
+        tech: nowData.learning.topic,
+        noteTr: nowData.learning.note.tr,
+        noteEn: nowData.learning.note.en,
+      },
+      statusNote: {
+        tr: nowData.statusNote.tr,
+        en: nowData.statusNote.en,
+      },
+      statusMode,
+      updatedAt: nowData.updatedAt,
+    };
   }
 
   async createContactMessage(

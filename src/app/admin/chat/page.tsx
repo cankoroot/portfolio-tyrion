@@ -37,7 +37,11 @@ export default async function AdminChatPage() {
   }
 
   return (
-    <AdminShell activePath="/admin/chat" authMode={auth.mode}>
+    <AdminShell
+      activePath="/admin/chat"
+      authMode={auth.mode}
+      adminEmail={auth.email}
+    >
       <AdminChatClient mode={auth.mode === 'demo' ? 'demo' : 'supabase'} />
     </AdminShell>
   );

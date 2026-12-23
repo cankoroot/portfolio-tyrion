@@ -12,7 +12,12 @@ import {
   type Highlighter,
 } from 'shiki';
 import { unified } from 'unified';
-import { isSafeInternalPath, safeExternalUrl, slugifyHeading } from '@/lib/utils';
+import {
+  isSafeInternalPath,
+  safeExternalUrl,
+  safeMediaPath,
+  slugifyHeading,
+} from '@/lib/utils';
 import type { TocItem } from '@/types/content';
 
 const BUNDLED_LANGS: BuiltinLanguage[] = [
@@ -190,9 +195,7 @@ function rehypeExtractTocAndNormalizeCode(toc: TocItem[]) {
       if (node.tagName === 'img') {
         const props = (node.properties ??= {});
         const rawSrc = typeof props.src === 'string' ? props.src.trim() : '';
-        const validSrc = isSafeInternalPath(rawSrc)
-          ? rawSrc
-          : safeExternalUrl(rawSrc);
+        const validSrc = safeMediaPath(rawSrc);
 
         if (!validSrc) {
           delete props.src;
@@ -254,7 +257,7 @@ const sanitizeSchema: NonNullable<Parameters<typeof rehypeSanitize>[0]> = {
     cite: ['http', 'https'],
     href: ['http', 'https', 'mailto'],
     longDesc: ['http', 'https'],
-    src: ['http', 'https'],
+    src: ['https'],
   },
   attributes: {
     ...defaultSchema.attributes,

@@ -170,3 +170,33 @@ export interface TocItem {
   text: string;
   level: 2 | 3;
 }
+
+export type SiteNowStatusMode = 'auto' | 'coding' | 'available' | 'afk';
+
+export interface SiteNowData {
+  slug: string;
+  activeProject: {
+    tr: string;
+    en: string;
+    slug: string;
+    descTr: string;
+    descEn: string;
+    progress: number;
+  };
+  reading: {
+    title: string;
+    author: string;
+    url: string | null;
+  };
+  learning: {
+    tech: string;
+    noteTr: string;
+    noteEn: string;
+  };
+  statusNote: {
+    tr: string;
+    en: string;
+  };
+  statusMode: SiteNowStatusMode;
+  updatedAt: string;
+}

@@ -109,6 +109,16 @@ REVOKE ALL ON TABLE public.analytics_daily_visitors FROM PUBLIC, anon, authentic
 -- Keeps only today and yesterday UTC so hashes never exceed 48 hours of retention.
 -- DELETE FROM public.analytics_daily_visitors WHERE date_utc < to_char((NOW() AT TIME ZONE 'UTC') - INTERVAL '1 day', 'YYYY-MM-DD');
 
+-- 9. Public read-only status widget table (SiteNow)
+ALTER TABLE public.site_now ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Public can read site_now" ON public.site_now;
+CREATE POLICY "Public can read site_now"
+  ON public.site_now
+  FOR SELECT
+  TO anon, authenticated
+  USING (true);
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE public.site_now FROM PUBLIC, anon, authenticated;
+
 -- Note: When Supabase Auth admin dashboard is enabled in a later phase,
 -- explicit admin policies MUST use `TO authenticated` with verified app_metadata
 -- claims via `(SELECT auth.jwt())` (never deprecated `auth.role()` and never

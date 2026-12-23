@@ -4,11 +4,14 @@ import * as React from 'react';
 import nowData from '@/data/now.json';
 import { getDictionary } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import type { Locale } from '@/types/content';
+import type { Locale, SiteNowStatusMode } from '@/types/content';
 
 type StatusKind = 'coding' | 'available' | 'afk';
 
-function resolveIstanbulClock(): { time: string; status: StatusKind } {
+function resolveIstanbulClock(statusMode: SiteNowStatusMode): {
+  time: string;
+  status: StatusKind;
+} {
   const now = new Date();
   const timeFmt = new Intl.DateTimeFormat('tr-TR', {
     timeZone: 'Europe/Istanbul',
@@ -23,9 +26,12 @@ function resolveIstanbulClock(): { time: string; status: StatusKind } {
   });
 
   const time = timeFmt.format(now);
-  const mode = nowData.statusMode;
-  if (mode === 'coding' || mode === 'available' || mode === 'afk') {
-    return { time, status: mode };
+  if (
+    statusMode === 'coding' ||
+    statusMode === 'available' ||
+    statusMode === 'afk'
+  ) {
+    return { time, status: statusMode };
   }
 
   const hour = Number.parseInt(hourFmt.format(now), 10);
@@ -38,8 +44,22 @@ function resolveIstanbulClock(): { time: string; status: StatusKind } {
   return { time, status: 'afk' };
 }
 
-export function StatusBar({ locale }: { locale: Locale }) {
+export function StatusBar({
+  locale,
+  statusMode,
+}: {
+  locale: Locale;
+  statusMode?: SiteNowStatusMode;
+}) {
   const dict = getDictionary(locale).statusBar;
+  const effectiveMode: SiteNowStatusMode =
+    statusMode ??
+    (nowData.statusMode === 'coding' ||
+    nowData.statusMode === 'available' ||
+    nowData.statusMode === 'afk'
+      ? nowData.statusMode
+      : 'auto');
+
   const [snapshot, setSnapshot] = React.useState<{
     time: string;
     status: StatusKind;
@@ -47,7 +67,7 @@ export function StatusBar({ locale }: { locale: Locale }) {
 
   React.useEffect(() => {
     const update = () => {
-      setSnapshot(resolveIstanbulClock());
+      setSnapshot(resolveIstanbulClock(effectiveMode));
     };
     const bootTimer = window.setTimeout(update, 0);
     const interval = window.setInterval(update, 30_000);
@@ -55,7 +75,7 @@ export function StatusBar({ locale }: { locale: Locale }) {
       window.clearTimeout(bootTimer);
       window.clearInterval(interval);
     };
-  }, []);
+  }, [effectiveMode]);
 
   const dotClass =
     snapshot?.status === 'available'

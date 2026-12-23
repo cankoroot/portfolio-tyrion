@@ -6,12 +6,11 @@ import {
   Code2,
   History,
   LayoutDashboard,
-  Lock,
   LogOut,
   Mail,
   MessageSquare,
 } from 'lucide-react';
-import { signOutAdminAction } from '@/actions/chat';
+import { signOutAdminAction } from '@/actions/admin';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { cn } from '@/lib/utils';
 
@@ -20,19 +19,20 @@ const NAV_ITEMS = [
   { href: '/admin/chat', label: 'Canlı Chat', icon: MessageSquare },
   { href: '/admin/analytics', label: 'Analitik', icon: BarChart3 },
   { href: '/admin/projeler', label: 'Projeler', icon: Code2 },
-  { href: '/admin/blog', label: 'Yazılar', icon: BookOpen },
+  { href: '/admin/yazilar', label: 'Yazılar', icon: BookOpen },
   { href: '/admin/gunluk', label: 'Günlük', icon: History },
   { href: '/admin/mesajlar', label: 'Mesajlar', icon: Mail },
-  { href: '/admin/login', label: 'Giriş', icon: Lock },
 ];
 
 export function AdminShell({
   activePath,
   authMode = 'locked',
+  adminEmail,
   children,
 }: {
   activePath: string;
   authMode?: 'supabase' | 'demo' | 'locked';
+  adminEmail?: string | null;
   children: React.ReactNode;
 }) {
   const statusBadge =
@@ -59,20 +59,27 @@ export function AdminShell({
       <div className="mx-auto grid min-h-screen max-w-[1440px] lg:grid-cols-[248px_1fr]">
         <aside className="flex flex-col justify-between border-b border-[#f0ede6]/12 bg-[#0e1013] p-5 lg:border-b-0 lg:border-r">
           <div className="space-y-6">
-            <div className="flex items-center justify-between lg:block lg:space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 lg:block lg:space-y-3">
               <div className="flex items-center gap-2 font-mono text-xs font-medium tracking-[0.14em] text-[#f0ede6] uppercase">
                 <span className={cn('h-2 w-2', statusBadge.dot)} />
                 <span>{`${SITE_CONFIG.handle} // admin`}</span>
               </div>
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-[1px] border px-2 py-0.5 font-mono text-[10px] font-medium tracking-[0.14em] uppercase',
-                  statusBadge.cls
-                )}
-              >
-                <span className={cn('h-1.5 w-1.5', statusBadge.dot)} />
-                <span>{statusBadge.label}</span>
-              </span>
+              <div className="flex flex-col items-end gap-1.5 lg:items-start">
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-[1px] border px-2 py-0.5 font-mono text-[10px] font-medium tracking-[0.14em] uppercase',
+                    statusBadge.cls
+                  )}
+                >
+                  <span className={cn('h-1.5 w-1.5', statusBadge.dot)} />
+                  <span>{statusBadge.label}</span>
+                </span>
+                {adminEmail ? (
+                  <span className="max-w-[200px] truncate rounded-[1px] border border-[#f0ede6]/12 bg-[#0a0b0c] px-2 py-0.5 font-mono text-[10px] text-[#8a8984]">
+                    {adminEmail}
+                  </span>
+                ) : null}
+              </div>
             </div>
 
             <nav aria-label="Admin" className="flex flex-wrap gap-1 lg:flex-col">

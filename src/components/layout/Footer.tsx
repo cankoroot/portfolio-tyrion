@@ -1,14 +1,18 @@
 import Link from 'next/link';
 import { ArrowUpRight, Mail } from 'lucide-react';
 import { getDictionary, localizeHref } from '@/lib/i18n';
+import { getSiteNow } from '@/lib/repositories';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { safeExternalUrl } from '@/lib/utils';
 import type { Locale } from '@/types/content';
 import { FooterShortcutsTrigger } from './FooterShortcutsTrigger';
 import { StatusBar } from './StatusBar';
 
-export function Footer({ locale }: { locale: Locale }) {
-  const dict = getDictionary(locale);
+export async function Footer({ locale }: { locale: Locale }) {
+  const [dict, siteNow] = await Promise.all([
+    Promise.resolve(getDictionary(locale)),
+    getSiteNow(),
+  ]);
   const year = new Date().getFullYear();
 
   const githubUrl = safeExternalUrl(SITE_CONFIG.social.github);
@@ -133,7 +137,7 @@ export function Footer({ locale }: { locale: Locale }) {
             © {year} {SITE_CONFIG.name} — {dict.footer.rights}
           </p>
           <div className="flex flex-wrap items-center gap-4">
-            <StatusBar locale={locale} />
+            <StatusBar locale={locale} statusMode={siteNow?.statusMode} />
             <FooterShortcutsTrigger label={dict.shortcuts.title} />
             <Link
               href={localizeHref(locale, '/gizlilik')}

@@ -1,34 +1,152 @@
-import { Lock } from 'lucide-react';
+import Link from 'next/link';
+import { Database, Lock } from 'lucide-react';
+import {
+  AdminChangelogClient,
+  type AdminChangelogRow,
+  type AdminSiteNowRow,
+} from '@/components/admin/AdminChangelogClient';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { Button } from '@/components/ui/button';
 import { HardwareModule } from '@/components/ui/hardware-module';
+import nowFallback from '@/data/now.json';
+import { getAdminAuthContext } from '@/lib/admin-auth';
+import { getPrismaClient } from '@/lib/db';
+import type { SiteNowStatusMode } from '@/types/content';
 
-export default function AdminChangelogPage() {
-  return (
-    <AdminShell activePath="/admin/gunluk">
-      <div className="space-y-6">
-        <header className="border-b border-[#f0ede6]/12 pb-5">
-          <p className="font-mono text-xs tracking-[0.16em] text-[#ff4d00] uppercase">
-            {'ADMIN // GÜNLÜK'}
-          </p>
-          <h1 className="font-display mt-2 text-2xl font-semibold tracking-[-0.025em] text-[#f0ede6] uppercase">
-            Gelişim Günlüğü Yönetimi
-          </h1>
-        </header>
+export const dynamic = 'force-dynamic';
 
+const VALID_STATUS_MODES = new Set<SiteNowStatusMode>([
+  'auto',
+  'coding',
+  'available',
+  'afk',
+]);
+
+function normalizeStatusMode(raw: string): SiteNowStatusMode {
+  return VALID_STATUS_MODES.has(raw as SiteNowStatusMode)
+    ? (raw as SiteNowStatusMode)
+    : 'auto';
+}
+
+export default async function AdminChangelogPage() {
+  const auth = await getAdminAuthContext();
+
+  if (!auth.authorized) {
+    return (
+      <AdminShell activePath="/admin/gunluk" authMode={auth.mode}>
         <HardwareModule
           tone="chassis"
-          className="flex flex-col items-center justify-center px-6 py-16 text-center"
+          className="mx-auto flex max-w-lg flex-col items-center justify-center px-6 py-16 text-center"
         >
           <Lock className="h-6 w-6 text-[#ff4d00]" />
-          <p className="mt-4 text-sm font-medium text-[#f0ede6]">
-            Tablo kilitli — Yetkilendirme bekleniyor (401)
+          <h1 className="font-display mt-4 text-xl font-semibold text-[#f0ede6] uppercase">
+            Yetkisiz Erişim (HTTP 401)
+          </h1>
+          <p className="mt-2 text-xs leading-relaxed text-[#8a8984]">
+            Günlük ve SiteNow yönetimi yalnızca doğrulanmış yönetici oturumuna
+            açıktır.
           </p>
-          <p className="mt-1.5 max-w-md text-xs text-[#8a8984]">
-            Changelog kayıtları yalnızca doğrulanmış yönetici oturumu ile
-            yönetilebilecektir.
-          </p>
+          <div className="mt-6">
+            <Button asChild variant="primary" size="sm">
+              <Link href="/admin/login">Giriş Ekranına Git</Link>
+            </Button>
+          </div>
         </HardwareModule>
-      </div>
+      </AdminShell>
+    );
+  }
+
+  const prisma = getPrismaClient();
+
+  if (!prisma) {
+    return (
+      <AdminShell
+        activePath="/admin/gunluk"
+        authMode={auth.mode}
+        adminEmail={auth.email}
+      >
+        <HardwareModule
+          tone="chassis"
+          className="flex items-start gap-3 border-[#ff4d00]/50 p-6 text-sm text-[#f0ede6]"
+        >
+          <Database className="mt-0.5 h-5 w-5 shrink-0 text-[#ff4d00]" />
+          <div>
+            <p className="font-medium">Veritabanı bağlantısı kullanılamıyor</p>
+            <p className="mt-1 text-xs text-[#8a8984]">
+              Günlük ve SiteNow kayıtları yüklenemedi. Ortam bağlantısını kontrol edin.
+            </p>
+          </div>
+        </HardwareModule>
+      </AdminShell>
+    );
+  }
+
+  const [siteNow, changelogs] = await Promise.all([
+    prisma.siteNow.findUnique({ where: { slug: 'default' } }),
+    prisma.changelog.findMany({ orderBy: { releasedAt: 'desc' } }),
+  ]);
+
+  const initialSiteNow: AdminSiteNowRow = siteNow
+    ? {
+        activeProjectTr: siteNow.activeProjectTr,
+        activeProjectEn: siteNow.activeProjectEn,
+        activeProjectSlug: siteNow.activeProjectSlug,
+        activeProjectDescTr: siteNow.activeProjectDescTr,
+        activeProjectDescEn: siteNow.activeProjectDescEn,
+        progress: siteNow.progress,
+        readingTitle: siteNow.readingTitle,
+        readingAuthor: siteNow.readingAuthor,
+        readingUrl: siteNow.readingUrl ?? '',
+        learningTech: siteNow.learningTech,
+        learningNoteTr: siteNow.learningNoteTr,
+        learningNoteEn: siteNow.learningNoteEn,
+        statusNoteTr: siteNow.statusNoteTr,
+        statusNoteEn: siteNow.statusNoteEn,
+        statusMode: normalizeStatusMode(siteNow.statusMode),
+      }
+    : {
+        activeProjectTr: nowFallback.activeProject.name,
+        activeProjectEn: nowFallback.activeProject.name,
+        activeProjectSlug: nowFallback.activeProject.slug,
+        activeProjectDescTr: nowFallback.activeProject.description.tr,
+        activeProjectDescEn: nowFallback.activeProject.description.en,
+        progress: nowFallback.activeProject.progress,
+        readingTitle: nowFallback.reading.title,
+        readingAuthor: nowFallback.reading.author,
+        readingUrl: nowFallback.reading.url ?? '',
+        learningTech: nowFallback.learning.topic,
+        learningNoteTr: nowFallback.learning.note.tr,
+        learningNoteEn: nowFallback.learning.note.en,
+        statusNoteTr: nowFallback.statusNote.tr,
+        statusNoteEn: nowFallback.statusNote.en,
+        statusMode: normalizeStatusMode(nowFallback.statusMode),
+      };
+
+  const initialChangelogs: AdminChangelogRow[] = changelogs.map((row) => ({
+    id: row.id,
+    version: row.version,
+    titleTr: row.titleTr,
+    titleEn: row.titleEn,
+    summaryTr: row.summaryTr,
+    summaryEn: row.summaryEn,
+    detailsTr: row.detailsTr,
+    detailsEn: row.detailsEn,
+    type: row.type,
+    tags: row.tags,
+    published: row.published,
+    releasedAt: row.releasedAt.toISOString(),
+  }));
+
+  return (
+    <AdminShell
+      activePath="/admin/gunluk"
+      authMode={auth.mode}
+      adminEmail={auth.email}
+    >
+      <AdminChangelogClient
+        initialSiteNow={initialSiteNow}
+        initialChangelogs={initialChangelogs}
+      />
     </AdminShell>
   );
 }

@@ -67,8 +67,9 @@ model Post {
   tags           String[]
   readingTimeMin Int
   sourceName     String?
-  sourceUrl      String?
-  featured       Boolean   @default(false)
+  sourceUrl        String?
+  playgroundPreset String?
+  featured         Boolean   @default(false)
   published      Boolean   @default(false)
   publishedAt    DateTime? @db.Timestamptz
   createdAt      DateTime  @default(now()) @db.Timestamptz
@@ -99,8 +100,10 @@ model Project {
   githubUrl      String?
   year           Int
   status         String
-  metrics        Json?
-  featured       Boolean         @default(false)
+  metrics           Json?
+  architectureGraph Json?
+  playgroundPreset  String?
+  featured          Boolean         @default(false)
   published      Boolean         @default(false)
   sortOrder      Int             @default(0)
   createdAt      DateTime        @default(now()) @db.Timestamptz
@@ -258,4 +261,28 @@ model AnalyticsDailyVisitor {
   @@unique([dateUtc, entityType, entitySlug, dailyHash])
   @@index([dateUtc])
   @@map("analytics_daily_visitors")
+}
+
+model SiteNow {
+  id                  String   @id @default(uuid(7)) @db.Uuid
+  slug                String   @unique @default("default")
+  activeProjectTr     String
+  activeProjectEn     String
+  activeProjectSlug   String
+  activeProjectDescTr String
+  activeProjectDescEn String
+  progress            Int      @default(0)
+  readingTitle        String
+  readingAuthor       String
+  readingUrl          String?
+  learningTech        String
+  learningNoteTr      String
+  learningNoteEn      String
+  statusNoteTr        String
+  statusNoteEn        String
+  statusMode          String   @default("auto")
+  createdAt           DateTime @default(now()) @db.Timestamptz
+  updatedAt           DateTime @updatedAt @db.Timestamptz
+
+  @@map("site_now")
 }

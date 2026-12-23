@@ -2,87 +2,100 @@ import 'server-only';
 import {
   createSupabaseServerAuthClient,
   isSupabaseServerAuthConfigured,
-} from '@/lib/supabase-server';
+} from '@/lib/supabase/server';
 import type { AdminAuthContext } from '@/types/chat';
 
-export function isAdminUserClaimsAuthorized(user: {
+export interface SupabaseUserClaims {
   email?: string | null;
   email_confirmed_at?: string | null;
   app_metadata?: Record<string, unknown>;
-}): boolean {
-  const configuredAdminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const userEmail = user.email?.trim().toLowerCase() ?? '';
-  const appRole = user.app_metadata?.role;
+}
 
-  // Strictly trust app_metadata (server-controlled), NEVER user_metadata.
-  if (appRole === 'admin') {
-    return true;
+export function getConfiguredAdminEmail(): string | null {
+  const raw = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (!raw || !raw.includes('@')) {
+    return null;
   }
+  return raw;
+}
 
-  // Require verified email when authorizing via ADMIN_EMAIL allowlist.
-  if (
-    configuredAdminEmail &&
-    userEmail &&
+export function isAdminEmailAuthorized(user: SupabaseUserClaims): boolean {
+  const configuredAdminEmail = getConfiguredAdminEmail();
+  if (!configuredAdminEmail) {
+    return false;
+  }
+  const userEmail = user.email?.trim().toLowerCase() ?? '';
+  return (
+    Boolean(userEmail) &&
     userEmail === configuredAdminEmail &&
     Boolean(user.email_confirmed_at)
-  ) {
+  );
+}
+
+export function isAdminUserClaimsAuthorized(user: SupabaseUserClaims): boolean {
+  // Fail-closed: ADMIN_EMAIL must be configured cleanly.
+  if (!getConfiguredAdminEmail()) {
+    return false;
+  }
+
+  // Strictly trust app_metadata (server-controlled), NEVER user_metadata.
+  if (user.app_metadata?.role === 'admin') {
     return true;
   }
 
-  return false;
+  return isAdminEmailAuthorized(user);
 }
 
 export async function getAdminAuthContext(): Promise<AdminAuthContext> {
-  if (isSupabaseServerAuthConfigured()) {
-    const supabase = await createSupabaseServerAuthClient();
-    if (!supabase) {
-      return {
-        authorized: false,
-        mode: 'supabase',
-        email: null,
-        reason: 'Supabase Auth client could not be initialized.',
-      };
-    }
-
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data?.user) {
-      return {
-        authorized: false,
-        mode: 'supabase',
-        email: null,
-        reason: 'Unauthorized: active admin session required.',
-      };
-    }
-
-    if (!isAdminUserClaimsAuthorized(data.user)) {
-      return {
-        authorized: false,
-        mode: 'supabase',
-        email: data.user.email ?? null,
-        reason: 'Forbidden: account lacks admin authorization.',
-      };
-    }
-
+  if (!isSupabaseServerAuthConfigured() || !getConfiguredAdminEmail()) {
     return {
-      authorized: true,
-      mode: 'supabase',
-      email: data.user.email ?? null,
+      authorized: false,
+      mode: 'locked',
+      email: null,
+      reason: 'Unauthorized: Supabase Auth or ADMIN_EMAIL is not configured.',
     };
   }
 
-  // Zero-config local dev demo mode; fail-closed in production.
-  if (process.env.NODE_ENV !== 'production') {
+  const supabase = await createSupabaseServerAuthClient();
+  if (!supabase) {
     return {
-      authorized: true,
-      mode: 'demo',
-      email: 'demo@local',
+      authorized: false,
+      mode: 'supabase',
+      email: null,
+      reason: 'Supabase Auth client could not be initialized.',
+    };
+  }
+
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data?.user) {
+    return {
+      authorized: false,
+      mode: 'supabase',
+      email: null,
+      reason: 'Unauthorized: active admin session required.',
+    };
+  }
+
+  if (!isAdminUserClaimsAuthorized(data.user)) {
+    return {
+      authorized: false,
+      mode: 'supabase',
+      email: data.user.email ?? null,
+      reason: 'Forbidden: account lacks admin authorization.',
     };
   }
 
   return {
-    authorized: false,
-    mode: 'locked',
-    email: null,
-    reason: 'Unauthorized: Supabase Auth is not configured in production.',
+    authorized: true,
+    mode: 'supabase',
+    email: data.user.email ?? null,
   };
+}
+
+export async function requireAdmin(): Promise<AdminAuthContext> {
+  const context = await getAdminAuthContext();
+  if (!context.authorized) {
+    throw new Error('UNAUTHORIZED');
+  }
+  return context;
 }

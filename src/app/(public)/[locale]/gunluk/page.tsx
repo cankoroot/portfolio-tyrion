@@ -4,7 +4,7 @@ import { KineticHeading } from '@/components/animations/KineticHeading';
 import { ChangelogTimelineClient } from '@/components/changelog/ChangelogTimelineClient';
 import { NowWidget } from '@/components/ui/NowWidget';
 import { getDictionary, isValidLocale } from '@/lib/i18n';
-import { getChangelogs } from '@/lib/repositories';
+import { getChangelogs, getSiteNow } from '@/lib/repositories';
 
 export async function generateMetadata({
   params,
@@ -31,7 +31,10 @@ export default async function ChangelogPage({
   }
 
   const dict = getDictionary(locale).changelog;
-  const entries = await getChangelogs(locale);
+  const [entries, siteNow] = await Promise.all([
+    getChangelogs(locale),
+    getSiteNow(),
+  ]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-28 pt-28 sm:px-6 sm:pt-32 lg:px-8">
@@ -52,7 +55,7 @@ export default async function ChangelogPage({
       </header>
 
       <section className="mt-10 border-b border-[#f0ede6]/12 pb-12">
-        <NowWidget locale={locale} />
+        <NowWidget locale={locale} data={siteNow} />
       </section>
 
       <div className="mt-10">

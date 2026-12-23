@@ -8,13 +8,33 @@ const globalForPrisma = globalThis as unknown as {
   __cankorootPool?: pg.Pool;
 };
 
+const POSTGRES_URL_PATTERN = /^postgres(?:ql)?:\/\//i;
+
+function resolveDatabaseUrl(): string | null {
+  const candidates = [
+    process.env.POSTGRES_PRISMA_URL,
+    process.env.DATABASE_URL,
+  ];
+  for (const raw of candidates) {
+    const url = raw?.trim();
+    if (
+      url &&
+      POSTGRES_URL_PATTERN.test(url) &&
+      !url.includes('placeholder:placeholder@localhost')
+    ) {
+      return url;
+    }
+  }
+  return null;
+}
+
 export function hasDatabaseUrl(): boolean {
-  const url = process.env.DATABASE_URL?.trim();
-  return Boolean(url && !url.includes('placeholder:placeholder@localhost'));
+  return resolveDatabaseUrl() !== null;
 }
 
 export function getPrismaClient(): PrismaClient | null {
-  if (!hasDatabaseUrl()) {
+  const connectionString = resolveDatabaseUrl();
+  if (!connectionString) {
     return null;
   }
 
@@ -22,8 +42,6 @@ export function getPrismaClient(): PrismaClient | null {
     return globalForPrisma.__cankorootPrisma;
   }
 
-const connectionString = (process.env.POSTGRES_PRISMA_URL ??
-  process.env.DATABASE_URL) as string;
   const pool =
     globalForPrisma.__cankorootPool ??
     new pg.Pool({

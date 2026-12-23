@@ -294,18 +294,80 @@ const optionalCoverImageSchema = z
   .optional()
   .transform((val) => (val && val.length > 0 ? val : null));
 
+const optionalPlaygroundPresetSchema = z
+  .enum(['motion', 'queue', 'sync', 'shader'])
+  .optional()
+  .nullable()
+  .transform((val) => val ?? null);
+
+const architectureNodeSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .min(1)
+    .max(60)
+    .regex(/^[a-z0-9_-]+$/i),
+  code: z.string().trim().min(1).max(16),
+  label: z.string().trim().min(1).max(60),
+  protocol: z.string().trim().min(1).max(60),
+  roleTr: z.string().trim().min(1).max(320),
+  roleEn: z.string().trim().min(1).max(320),
+  metric: z.string().trim().min(1).max(40),
+  position: z.object({
+    x: z.number().finite().min(-4000).max(4000),
+    y: z.number().finite().min(-4000).max(4000),
+  }),
+});
+
+const architectureEdgeSchema = z.object({
+  id: z.string().trim().min(1).max(80),
+  source: z.string().trim().min(1).max(60),
+  target: z.string().trim().min(1).max(60),
+  animated: z.boolean().optional(),
+  label: z.string().trim().max(60).optional(),
+});
+
+export const architectureGraphSchema = z
+  .object({
+    nodes: z.array(architectureNodeSchema).max(25),
+    edges: z.array(architectureEdgeSchema).max(50),
+  })
+  .refine(
+    (data) => JSON.stringify(data).length <= 32 * 1024,
+    { message: 'Architecture graph JSON exceeds 32 KB limit.' }
+  );
+
+export const siteNowSchema = z.object({
+  activeProjectTr: z.string().trim().min(2).max(140),
+  activeProjectEn: z.string().trim().max(140).optional().default(''),
+  activeProjectSlug: z.string().trim().min(1).max(120).regex(SLUG_PATTERN),
+  activeProjectDescTr: z.string().trim().min(4).max(500),
+  activeProjectDescEn: z.string().trim().max(500).optional().default(''),
+  progress: z.number().int().min(0).max(100),
+  readingTitle: z.string().trim().min(2).max(200),
+  readingAuthor: z.string().trim().min(2).max(140),
+  readingUrl: optionalHttpsUrlSchema,
+  learningTech: z.string().trim().min(2).max(140),
+  learningNoteTr: z.string().trim().min(4).max(400),
+  learningNoteEn: z.string().trim().max(400).optional().default(''),
+  statusNoteTr: z.string().trim().min(2).max(280),
+  statusNoteEn: z.string().trim().max(280).optional().default(''),
+  statusMode: z.enum(['auto', 'coding', 'available', 'afk']),
+});
+
 export const adminProjectSchema = z.object({
+  id: z.uuid().optional(),
   slug: z.string().trim().min(2).max(120).regex(SLUG_PATTERN),
   titleTr: z.string().trim().min(2).max(160),
-  titleEn: z.string().trim().min(2).max(160),
+  titleEn: z.string().trim().max(160).optional().default(''),
   taglineTr: z.string().trim().min(4).max(240),
-  taglineEn: z.string().trim().min(4).max(240),
+  taglineEn: z.string().trim().max(240).optional().default(''),
   summaryTr: z.string().trim().min(10).max(2000),
-  summaryEn: z.string().trim().min(10).max(2000),
+  summaryEn: z.string().trim().max(2000).optional().default(''),
   architectureTr: z.string().max(25000).optional().nullable(),
   architectureEn: z.string().max(25000).optional().nullable(),
-  highlightsTr: z.array(z.string().trim().min(2).max(300)).max(20).default([]),
-  highlightsEn: z.array(z.string().trim().min(2).max(300)).max(20).default([]),
+  highlightsTr: z.array(z.string().trim().min(1).max(300)).max(20).default([]),
+  highlightsEn: z.array(z.string().trim().min(1).max(300)).max(20).default([]),
   category: z.enum(['FULLSTACK', 'SYSTEMS', 'MOBILE', 'AI', 'CREATIVE_3D']),
   techStack: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
   coverImage: optionalCoverImageSchema,
@@ -313,6 +375,11 @@ export const adminProjectSchema = z.object({
   githubUrl: optionalHttpsUrlSchema,
   year: z.number().int().min(2000).max(2100),
   status: z.string().trim().min(2).max(60),
+  architectureGraph: z
+    .union([architectureGraphSchema, z.string().max(32 * 1024)])
+    .optional()
+    .nullable(),
+  playgroundPreset: optionalPlaygroundPresetSchema,
   featured: z.boolean().default(false),
   published: z.boolean().default(false),
   sortOrder: z.number().int().min(0).max(10000).default(0),
@@ -320,13 +387,14 @@ export const adminProjectSchema = z.object({
 
 export const adminPostSchema = z
   .object({
+    id: z.uuid().optional(),
     slug: z.string().trim().min(2).max(120).regex(SLUG_PATTERN),
     titleTr: z.string().trim().min(3).max(200),
-    titleEn: z.string().trim().min(3).max(200),
+    titleEn: z.string().trim().max(200).optional().default(''),
     excerptTr: z.string().trim().min(10).max(400),
-    excerptEn: z.string().trim().min(10).max(400),
+    excerptEn: z.string().trim().max(400).optional().default(''),
     contentTr: z.string().trim().min(20).max(100000),
-    contentEn: z.string().trim().min(20).max(100000),
+    contentEn: z.string().trim().max(100000).optional().default(''),
     type: z.enum(['NEWS', 'ARTICLE']),
     tags: z.array(z.string().trim().min(1).max(40)).max(15).default([]),
     readingTimeMin: z.number().int().min(1).max(120),
@@ -337,6 +405,7 @@ export const adminPostSchema = z
       .optional()
       .transform((val) => (val && val.length > 0 ? val : null)),
     sourceUrl: optionalHttpsUrlSchema,
+    playgroundPreset: optionalPlaygroundPresetSchema,
     featured: z.boolean().default(false),
     published: z.boolean().default(false),
     publishedAt: z.string().datetime().optional().nullable(),
@@ -361,11 +430,12 @@ export const adminPostSchema = z
   });
 
 export const adminChangelogSchema = z.object({
+  id: z.uuid().optional(),
   version: z.string().trim().min(1).max(40),
   titleTr: z.string().trim().min(3).max(180),
-  titleEn: z.string().trim().min(3).max(180),
+  titleEn: z.string().trim().max(180).optional().default(''),
   summaryTr: z.string().trim().min(6).max(500),
-  summaryEn: z.string().trim().min(6).max(500),
+  summaryEn: z.string().trim().max(500).optional().default(''),
   detailsTr: z.string().max(15000).optional().nullable(),
   detailsEn: z.string().max(15000).optional().nullable(),
   type: z.enum(['FEATURE', 'IMPROVEMENT', 'FIX', 'LEARNING']),
@@ -381,6 +451,8 @@ export type UpdateSessionStatusInput = z.infer<typeof updateSessionStatusSchema>
 export type AdminLoginInput = z.infer<typeof adminLoginSchema>;
 export type AnalyticsCollectInput = z.infer<typeof analyticsCollectSchema>;
 export type ChatAttachmentMetaInput = z.infer<typeof chatAttachmentMetaSchema>;
+export type ArchitectureGraphInput = z.infer<typeof architectureGraphSchema>;
+export type SiteNowInput = z.infer<typeof siteNowSchema>;
 export type AdminProjectInput = z.infer<typeof adminProjectSchema>;
 export type AdminPostInput = z.infer<typeof adminPostSchema>;
 export type AdminChangelogInput = z.infer<typeof adminChangelogSchema>;

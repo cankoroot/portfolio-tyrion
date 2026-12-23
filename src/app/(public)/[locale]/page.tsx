@@ -13,7 +13,7 @@ import { HardwareModule } from '@/components/ui/hardware-module';
 import { NowWidget } from '@/components/ui/NowWidget';
 import { SectionHeader } from '@/components/ui/section-header';
 import { getDictionary, isValidLocale, localizeHref } from '@/lib/i18n';
-import { getChangelogs, getPosts, getProjects } from '@/lib/repositories';
+import { getChangelogs, getPosts, getProjects, getSiteNow } from '@/lib/repositories';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { formatDate } from '@/lib/utils';
 
@@ -28,10 +28,11 @@ export default async function HomePage({
   }
 
   const dict = getDictionary(locale);
-  const [projects, posts, changelogs] = await Promise.all([
+  const [projects, posts, changelogs, siteNow] = await Promise.all([
     getProjects(locale, undefined, false, 4),
     getPosts(locale, undefined, undefined, false, 5),
     getChangelogs(locale, undefined, 4),
+    getSiteNow(),
   ]);
 
   const leadPost = posts.find((post) => post.featured) ?? posts[0] ?? null;
@@ -370,7 +371,7 @@ export default async function HomePage({
       >
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
           <Reveal>
-            <NowWidget locale={locale} />
+            <NowWidget locale={locale} data={siteNow} />
           </Reveal>
         </div>
       </section>
