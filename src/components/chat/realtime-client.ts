@@ -9,8 +9,18 @@ import type { ChatBroadcastEvent, ChatMessageDTO, ChatSender, ChatSessionStatus 
 const LOCAL_CHANNEL_NAME = 'cankoroot-local-chat-v1';
 const ADMIN_PRESENCE_CHANNEL = 'presence:admin-status';
 const ADMIN_INBOX_CHANNEL = 'admin:chat-inbox';
+const RECONNECT_BASE_MS = 1500;
+const RECONNECT_MAX_MS = 30_000;
+const RECONNECT_MAX_ATTEMPTS = 6;
 const SAFE_ATTACHMENT_URL_PATTERN =
   /^\/api\/chat\/attachments\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type RealtimeConnectionState = 'connected' | 'reconnecting' | 'offline';
+
+function isBrowserOnline(): boolean {
+  if (typeof navigator === 'undefined') return true;
+  return navigator.onLine !== false;
+}
 
 export function isSafeAttachmentUrl(url: unknown): url is string {
   return typeof url === 'string' && SAFE_ATTACHMENT_URL_PATTERN.test(url);
@@ -300,7 +310,8 @@ export function trackAdminPresence(): () => void {
 export function subscribeSessionChannel(
   sessionId: string,
   realtimeSecret: string,
-  onEvent: (event: ChatBroadcastEvent) => void
+  onEvent: (event: ChatBroadcastEvent) => void,
+  onStatusChange?: (status: RealtimeConnectionState) => void
 ): {
   unsubscribe: () => void;
   emitTyping: (sender: ChatSender, isTyping: boolean) => void;
@@ -309,39 +320,136 @@ export function subscribeSessionChannel(
 
   if (supabase) {
     const topic = `chat:session:${sessionId}:${realtimeSecret}`;
-    const channel = supabase.channel(topic, {
-      config: { broadcast: { self: false } },
-    });
+    let disposed = false;
+    let attempt = 0;
+    let reconnectTimer: number | null = null;
+    let activeChannel: ReturnType<typeof supabase.channel> | null = null;
+    let lastReported: RealtimeConnectionState | null = null;
 
-    channel
-      .on('broadcast', { event: 'new_message' }, ({ payload }) => {
-        const sanitized = sanitizeBroadcastEvent({ type: 'new_message', payload });
-        if (sanitized) onEvent(sanitized);
-      })
-      .on('broadcast', { event: 'messages_read' }, ({ payload }) => {
-        const sanitized = sanitizeBroadcastEvent({ type: 'messages_read', payload });
-        if (sanitized) onEvent(sanitized);
-      })
-      .on('broadcast', { event: 'typing' }, ({ payload }) => {
-        const sanitized = sanitizeBroadcastEvent({ type: 'typing', payload });
-        if (sanitized) onEvent(sanitized);
-      })
-      .on('broadcast', { event: 'session_status' }, ({ payload }) => {
-        const sanitized = sanitizeBroadcastEvent({ type: 'session_status', payload });
-        if (sanitized) onEvent(sanitized);
-      })
-      .on('broadcast', { event: 'session_deleted' }, ({ payload }) => {
-        const sanitized = sanitizeBroadcastEvent({ type: 'session_deleted', payload });
-        if (sanitized) onEvent(sanitized);
-      })
-      .subscribe();
+    const reportStatus = (next: RealtimeConnectionState) => {
+      if (disposed || lastReported === next) return;
+      lastReported = next;
+      onStatusChange?.(next);
+    };
+
+    const clearReconnectTimer = () => {
+      if (reconnectTimer !== null) {
+        window.clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+    };
+
+    const scheduleReconnect = () => {
+      if (disposed || reconnectTimer !== null) return;
+      if (!isBrowserOnline()) {
+        reportStatus('offline');
+        return;
+      }
+      if (attempt >= RECONNECT_MAX_ATTEMPTS) {
+        reportStatus('offline');
+        return;
+      }
+      reportStatus('reconnecting');
+      const delay = Math.min(RECONNECT_BASE_MS * 2 ** attempt, RECONNECT_MAX_MS);
+      attempt += 1;
+      reconnectTimer = window.setTimeout(() => {
+        reconnectTimer = null;
+        if (!disposed) {
+          connect();
+        }
+      }, delay);
+    };
+
+    const teardownCurrentChannel = () => {
+      if (!activeChannel) return;
+      const toRemove = activeChannel;
+      activeChannel = null;
+      void supabase.removeChannel(toRemove);
+    };
+
+    const connect = () => {
+      if (disposed) return;
+      clearReconnectTimer();
+      teardownCurrentChannel();
+
+      const channel = supabase.channel(topic, {
+        config: { broadcast: { self: false } },
+      });
+      activeChannel = channel;
+
+      channel
+        .on('broadcast', { event: 'new_message' }, ({ payload }) => {
+          const sanitized = sanitizeBroadcastEvent({ type: 'new_message', payload });
+          if (sanitized) onEvent(sanitized);
+        })
+        .on('broadcast', { event: 'messages_read' }, ({ payload }) => {
+          const sanitized = sanitizeBroadcastEvent({ type: 'messages_read', payload });
+          if (sanitized) onEvent(sanitized);
+        })
+        .on('broadcast', { event: 'typing' }, ({ payload }) => {
+          const sanitized = sanitizeBroadcastEvent({ type: 'typing', payload });
+          if (sanitized) onEvent(sanitized);
+        })
+        .on('broadcast', { event: 'session_status' }, ({ payload }) => {
+          const sanitized = sanitizeBroadcastEvent({ type: 'session_status', payload });
+          if (sanitized) onEvent(sanitized);
+        })
+        .on('broadcast', { event: 'session_deleted' }, ({ payload }) => {
+          const sanitized = sanitizeBroadcastEvent({ type: 'session_deleted', payload });
+          if (sanitized) onEvent(sanitized);
+        })
+        .subscribe((status) => {
+          if (disposed || activeChannel !== channel) return;
+          if (status === 'SUBSCRIBED') {
+            attempt = 0;
+            clearReconnectTimer();
+            reportStatus('connected');
+          } else if (
+            status === 'CHANNEL_ERROR' ||
+            status === 'TIMED_OUT' ||
+            status === 'CLOSED'
+          ) {
+            scheduleReconnect();
+          }
+        });
+    };
+
+    const handleOffline = () => {
+      clearReconnectTimer();
+      reportStatus('offline');
+    };
+
+    const handleOnline = () => {
+      if (disposed) return;
+      attempt = 0;
+      reportStatus('reconnecting');
+      connect();
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('offline', handleOffline);
+      window.addEventListener('online', handleOnline);
+    }
+
+    if (isBrowserOnline()) {
+      connect();
+    } else {
+      reportStatus('offline');
+    }
 
     return {
       unsubscribe: () => {
-        void supabase.removeChannel(channel);
+        disposed = true;
+        clearReconnectTimer();
+        if (typeof window !== 'undefined') {
+          window.removeEventListener('offline', handleOffline);
+          window.removeEventListener('online', handleOnline);
+        }
+        teardownCurrentChannel();
       },
       emitTyping: (sender: ChatSender, isTyping: boolean) => {
-        void channel.send({
+        if (disposed || !activeChannel) return;
+        void activeChannel.send({
           type: 'broadcast',
           event: 'typing',
           payload: { sessionId, sender, isTyping },
@@ -353,10 +461,19 @@ export function subscribeSessionChannel(
   // Local BroadcastChannel fallback
   const ch = openLocalChannel();
   if (!ch) {
+    onStatusChange?.(isBrowserOnline() ? 'connected' : 'offline');
     return {
       unsubscribe: () => {},
       emitTyping: () => {},
     };
+  }
+
+  const handleLocalOffline = () => onStatusChange?.('offline');
+  const handleLocalOnline = () => onStatusChange?.('connected');
+  if (typeof window !== 'undefined') {
+    window.addEventListener('offline', handleLocalOffline);
+    window.addEventListener('online', handleLocalOnline);
+    onStatusChange?.(isBrowserOnline() ? 'connected' : 'offline');
   }
 
   ch.onmessage = (msg: MessageEvent<LocalPacket>) => {
@@ -370,7 +487,13 @@ export function subscribeSessionChannel(
   };
 
   return {
-    unsubscribe: () => ch.close(),
+    unsubscribe: () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('offline', handleLocalOffline);
+        window.removeEventListener('online', handleLocalOnline);
+      }
+      ch.close();
+    },
     emitTyping: (sender: ChatSender, isTyping: boolean) => {
       ch.postMessage({
         kind: 'session_event',
@@ -385,26 +508,133 @@ export function subscribeSessionChannel(
 }
 
 export function subscribeAdminInbox(
-  onPing: (sessionId?: string) => void
+  onPing: (sessionId?: string) => void,
+  onStatusChange?: (status: RealtimeConnectionState) => void
 ): () => void {
   const supabase = getSupabaseBrowserClient();
 
   if (supabase) {
-    const channel = supabase.channel(ADMIN_INBOX_CHANNEL);
-    channel
-      .on('broadcast', { event: 'inbox_update' }, ({ payload }) => {
-        onPing(typeof payload?.sessionId === 'string' ? payload.sessionId : undefined);
-      })
-      .subscribe();
+    let disposed = false;
+    let attempt = 0;
+    let reconnectTimer: number | null = null;
+    let activeChannel: ReturnType<typeof supabase.channel> | null = null;
+    let lastReported: RealtimeConnectionState | null = null;
+
+    const reportStatus = (next: RealtimeConnectionState) => {
+      if (disposed || lastReported === next) return;
+      lastReported = next;
+      onStatusChange?.(next);
+    };
+
+    const clearReconnectTimer = () => {
+      if (reconnectTimer !== null) {
+        window.clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+    };
+
+    const scheduleReconnect = () => {
+      if (disposed || reconnectTimer !== null) return;
+      if (!isBrowserOnline()) {
+        reportStatus('offline');
+        return;
+      }
+      if (attempt >= RECONNECT_MAX_ATTEMPTS) {
+        reportStatus('offline');
+        return;
+      }
+      reportStatus('reconnecting');
+      const delay = Math.min(RECONNECT_BASE_MS * 2 ** attempt, RECONNECT_MAX_MS);
+      attempt += 1;
+      reconnectTimer = window.setTimeout(() => {
+        reconnectTimer = null;
+        if (!disposed) {
+          connect();
+        }
+      }, delay);
+    };
+
+    const teardownCurrentChannel = () => {
+      if (!activeChannel) return;
+      const toRemove = activeChannel;
+      activeChannel = null;
+      void supabase.removeChannel(toRemove);
+    };
+
+    const connect = () => {
+      if (disposed) return;
+      clearReconnectTimer();
+      teardownCurrentChannel();
+
+      const channel = supabase.channel(ADMIN_INBOX_CHANNEL);
+      activeChannel = channel;
+
+      channel
+        .on('broadcast', { event: 'inbox_update' }, ({ payload }) => {
+          onPing(typeof payload?.sessionId === 'string' ? payload.sessionId : undefined);
+        })
+        .subscribe((status) => {
+          if (disposed || activeChannel !== channel) return;
+          if (status === 'SUBSCRIBED') {
+            attempt = 0;
+            clearReconnectTimer();
+            reportStatus('connected');
+          } else if (
+            status === 'CHANNEL_ERROR' ||
+            status === 'TIMED_OUT' ||
+            status === 'CLOSED'
+          ) {
+            scheduleReconnect();
+          }
+        });
+    };
+
+    const handleOffline = () => {
+      clearReconnectTimer();
+      reportStatus('offline');
+    };
+
+    const handleOnline = () => {
+      if (disposed) return;
+      attempt = 0;
+      reportStatus('reconnecting');
+      connect();
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('offline', handleOffline);
+      window.addEventListener('online', handleOnline);
+    }
+
+    if (isBrowserOnline()) {
+      connect();
+    } else {
+      reportStatus('offline');
+    }
 
     return () => {
-      void supabase.removeChannel(channel);
+      disposed = true;
+      clearReconnectTimer();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('offline', handleOffline);
+        window.removeEventListener('online', handleOnline);
+      }
+      teardownCurrentChannel();
     };
   }
 
   const ch = openLocalChannel();
   if (!ch) {
+    onStatusChange?.(isBrowserOnline() ? 'connected' : 'offline');
     return () => {};
+  }
+
+  const handleLocalOffline = () => onStatusChange?.('offline');
+  const handleLocalOnline = () => onStatusChange?.('connected');
+  if (typeof window !== 'undefined') {
+    window.addEventListener('offline', handleLocalOffline);
+    window.addEventListener('online', handleLocalOnline);
+    onStatusChange?.(isBrowserOnline() ? 'connected' : 'offline');
   }
 
   ch.onmessage = (msg: MessageEvent<LocalPacket>) => {
@@ -413,5 +643,11 @@ export function subscribeAdminInbox(
     }
   };
 
-  return () => ch.close();
+  return () => {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('offline', handleLocalOffline);
+      window.removeEventListener('online', handleLocalOnline);
+    }
+    ch.close();
+  };
 }

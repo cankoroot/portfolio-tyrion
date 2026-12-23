@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight, ArrowUpRight, Cpu, Globe, Smartphone } from 'lucide-react';
@@ -7,6 +8,7 @@ import { Magnetic } from '@/components/animations/Magnetic';
 import { MaskedText } from '@/components/animations/MaskedText';
 import { Reveal } from '@/components/animations/Reveal';
 import { ProjectIndexPortal } from '@/components/projects/ProjectIndexPortal';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { HardwareModule } from '@/components/ui/hardware-module';
@@ -14,8 +16,25 @@ import { NowWidget } from '@/components/ui/NowWidget';
 import { SectionHeader } from '@/components/ui/section-header';
 import { getDictionary, isValidLocale, localizeHref } from '@/lib/i18n';
 import { getChangelogs, getPosts, getProjects, getSiteNow } from '@/lib/repositories';
+import { buildPageMetadata } from '@/lib/seo';
 import { SITE_CONFIG } from '@/lib/site-config';
-import { formatDate } from '@/lib/utils';
+import { formatDate, safeExternalUrl } from '@/lib/utils';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isValidLocale(locale)) return {};
+  const meta = getDictionary(locale).meta;
+  return buildPageMetadata({
+    locale,
+    path: '',
+    title: meta.siteTitle,
+    description: meta.siteDescription,
+  });
+}
 
 export default async function HomePage({
   params,
@@ -94,8 +113,41 @@ export default async function HomePage({
     },
   ];
 
+  const sameAs = [
+    safeExternalUrl(SITE_CONFIG.social.github),
+    safeExternalUrl(SITE_CONFIG.social.linkedin),
+    safeExternalUrl(SITE_CONFIG.social.x),
+  ].filter((url): url is string => Boolean(url));
+
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        name: SITE_CONFIG.name,
+        url: `${SITE_CONFIG.siteUrl}/${locale}`,
+        inLanguage: locale === 'tr' ? 'tr-TR' : 'en-US',
+        description: dict.meta.siteDescription,
+      },
+      {
+        '@type': 'Person',
+        name: SITE_CONFIG.name,
+        alternateName: SITE_CONFIG.handle,
+        jobTitle: SITE_CONFIG.role[locale],
+        url: SITE_CONFIG.siteUrl,
+        sameAs,
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'İstanbul',
+          addressCountry: 'TR',
+        },
+      },
+    ],
+  };
+
   return (
     <div className="relative">
+      <JsonLd data={structuredData} />
       {/* ACT 0 — Unobstructed Full-Viewport Hero (persistent 3D stage lives in layout) */}
       <section
         data-cursor="pulse"

@@ -7,11 +7,14 @@ import { ReadingProgress } from '@/components/animations/ReadingProgress';
 import { MarkdownArticleClient } from '@/components/blog/MarkdownArticleClient';
 import { ShareBar } from '@/components/blog/ShareBar';
 import { InteractivePlayground } from '@/components/lab/InteractivePlayground';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { Badge } from '@/components/ui/badge';
 import { BookmarkButton } from '@/components/ui/BookmarkButton';
 import { getDictionary, isValidLocale, LOCALES, localizeHref } from '@/lib/i18n';
 import { renderMarkdown } from '@/lib/markdown';
 import { getPostBySlug, getPosts, getProjects } from '@/lib/repositories';
+import { buildPageMetadata } from '@/lib/seo';
+import { SITE_CONFIG } from '@/lib/site-config';
 import { formatDate, safeExternalUrl } from '@/lib/utils';
 
 export async function generateStaticParams() {
@@ -35,10 +38,15 @@ export async function generateMetadata({
   const post = await getPostBySlug(locale, slug);
   if (!post) return {};
 
-  return {
+  return buildPageMetadata({
+    locale,
+    path: `/blog/${encodeURIComponent(post.slug)}`,
     title: post.title,
     description: post.excerpt,
-  };
+    type: 'article',
+    publishedTime: post.publishedAt,
+    tags: post.tags,
+  });
 }
 
 export default async function BlogDetailPage({
@@ -66,9 +74,32 @@ export default async function BlogDetailPage({
     relatedProjectSet.has(proj.slug)
   );
   const sourceUrl = safeExternalUrl(post.sourceUrl);
+  const httpsSourceUrl =
+    sourceUrl && sourceUrl.startsWith('https://') ? sourceUrl : null;
+  const canonicalUrl = `${SITE_CONFIG.siteUrl}/${locale}/blog/${encodeURIComponent(post.slug)}`;
+  const blogPostingJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.excerpt,
+    datePublished: post.publishedAt,
+    inLanguage: locale === 'tr' ? 'tr-TR' : 'en-US',
+    keywords: post.tags.join(', '),
+    mainEntityOfPage: canonicalUrl,
+    url: canonicalUrl,
+    author: {
+      '@type': 'Person',
+      name: SITE_CONFIG.name,
+      url: SITE_CONFIG.siteUrl,
+    },
+    ...(post.type === 'NEWS' && httpsSourceUrl
+      ? { isBasedOn: httpsSourceUrl, citation: httpsSourceUrl }
+      : {}),
+  };
 
   return (
     <>
+      <JsonLd data={blogPostingJsonLd} />
       <ReadingProgress />
       <article className="mx-auto max-w-6xl px-4 pb-28 pt-28 sm:px-6 sm:pt-32 lg:px-8">
         <Link

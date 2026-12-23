@@ -427,6 +427,14 @@ export class PrismaContentRepository implements ContentRepository {
         author: row.readingAuthor,
         url: safeExternalUrl(row.readingUrl),
       },
+      movie: {
+        title: row.movieTitle,
+        directorYear: row.movieDirectorYear,
+      },
+      language: {
+        name: row.languageName,
+        note: row.languageNote,
+      },
       learning: {
         tech: row.learningTech,
         noteTr: row.learningNoteTr,

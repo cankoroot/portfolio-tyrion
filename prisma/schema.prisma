@@ -275,6 +275,10 @@ model SiteNow {
   readingTitle        String
   readingAuthor       String
   readingUrl          String?
+  movieTitle          String   @default("")
+  movieDirectorYear   String   @default("")
+  languageName        String   @default("")
+  languageNote        String   @default("")
   learningTech        String
   learningNoteTr      String
   learningNoteEn      String

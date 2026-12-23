@@ -9,6 +9,7 @@ import { SkillsMatrix } from '@/components/contact/SkillsMatrix';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import { SectionHeader } from '@/components/ui/section-header';
 import { getDictionary, isValidLocale } from '@/lib/i18n';
+import { buildPageMetadata } from '@/lib/seo';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { safeExternalUrl } from '@/lib/utils';
 
@@ -20,10 +21,12 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!isValidLocale(locale)) return {};
   const dict = getDictionary(locale).contact;
-  return {
+  return buildPageMetadata({
+    locale,
+    path: '/iletisim',
     title: dict.title,
     description: dict.description,
-  };
+  });
 }
 
 export default async function ContactPage({

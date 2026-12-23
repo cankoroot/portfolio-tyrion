@@ -471,12 +471,16 @@
     "eyebrow": "00 // NOW",
     "title": "Current focus",
     "activeProject": "Active Project",
-    "reading": "Reading",
+    "reading": "Currently reading",
+    "movie": "Recently watched",
+    "language": "Learning language",
     "learning": "Exploring",
     "statusNote": "Status Note",
     "updatedAt": "Last updated",
     "openProject": "View project",
-    "progressLabel": "Progress"
+    "progressLabel": "Progress",
+    "sourceLabel": "Source",
+    "emptyValue": "Not set"
   },
   "bookmarks": {
     "save": "Save",

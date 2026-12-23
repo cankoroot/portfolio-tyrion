@@ -54,6 +54,14 @@ interface NowJsonShape {
     author: string;
     url?: string;
   };
+  movie?: {
+    title: string;
+    directorYear: string;
+  };
+  language?: {
+    name: string;
+    note: string;
+  };
   learning: {
     topic: string;
     note: { tr: string; en: string };
@@ -227,6 +235,10 @@ async function main() {
         readingTitle: nowJson.reading.title,
         readingAuthor: nowJson.reading.author,
         readingUrl: nowJson.reading.url ?? null,
+        movieTitle: nowJson.movie?.title ?? '',
+        movieDirectorYear: nowJson.movie?.directorYear ?? '',
+        languageName: nowJson.language?.name ?? '',
+        languageNote: nowJson.language?.note ?? '',
         learningTech: nowJson.learning.topic,
         learningNoteTr: nowJson.learning.note.tr,
         learningNoteEn: nowJson.learning.note.en,
@@ -245,6 +257,10 @@ async function main() {
         readingTitle: nowJson.reading.title,
         readingAuthor: nowJson.reading.author,
         readingUrl: nowJson.reading.url ?? null,
+        movieTitle: nowJson.movie?.title ?? '',
+        movieDirectorYear: nowJson.movie?.directorYear ?? '',
+        languageName: nowJson.language?.name ?? '',
+        languageNote: nowJson.language?.note ?? '',
         learningTech: nowJson.learning.topic,
         learningNoteTr: nowJson.learning.note.tr,
         learningNoteEn: nowJson.learning.note.en,

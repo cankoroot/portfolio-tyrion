@@ -221,6 +221,14 @@ export class MockContentRepository implements ContentRepository {
         author: nowData.reading.author,
         url: safeExternalUrl(nowData.reading.url),
       },
+      movie: {
+        title: nowData.movie?.title ?? '',
+        directorYear: nowData.movie?.directorYear ?? '',
+      },
+      language: {
+        name: nowData.language?.name ?? '',
+        note: nowData.language?.note ?? '',
+      },
       learning: {
         tech: nowData.learning.topic,
         noteTr: nowData.learning.note.tr,

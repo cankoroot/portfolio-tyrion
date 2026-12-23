@@ -17,6 +17,7 @@ import {
   subscribeAdminInbox,
   subscribeSessionChannel,
   trackAdminPresence,
+  type RealtimeConnectionState,
 } from '@/components/chat/realtime-client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -55,6 +56,10 @@ export function AdminChatClient({ mode }: { mode: ChatMode }) {
   );
   const [loadingDetail, setLoadingDetail] = React.useState(false);
   const [visitorTyping, setVisitorTyping] = React.useState(false);
+  const [inboxConnection, setInboxConnection] =
+    React.useState<RealtimeConnectionState>('connected');
+  const [sessionConnection, setSessionConnection] =
+    React.useState<RealtimeConnectionState>('connected');
   const [sending, setSending] = React.useState(false);
   const [uploading, setUploading] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
@@ -71,6 +76,21 @@ export function AdminChatClient({ mode }: { mode: ChatMode }) {
   const emitTypingRef = React.useRef<((isTyping: boolean) => void) | null>(null);
   const typingTimerRef = React.useRef<number | null>(null);
   const selectedIdRef = React.useRef<string | null>(null);
+  const loadSessionsRef = React.useRef<(silent?: boolean) => Promise<void>>(
+    async () => {}
+  );
+  const loadSessionDetailRef = React.useRef<(id: string) => Promise<void>>(
+    async () => {}
+  );
+  const prevInboxConnRef = React.useRef<RealtimeConnectionState>('connected');
+  const prevSessionConnRef = React.useRef<RealtimeConnectionState>('connected');
+
+  const connectionState: RealtimeConnectionState =
+    inboxConnection === 'offline' || sessionConnection === 'offline'
+      ? 'offline'
+      : inboxConnection === 'reconnecting' || sessionConnection === 'reconnecting'
+        ? 'reconnecting'
+        : 'connected';
 
   const scrollToBottom = React.useCallback((behavior: ScrollBehavior = 'smooth') => {
     scrollEndRef.current?.scrollIntoView({ behavior, block: 'end' });
@@ -237,13 +257,37 @@ export function AdminChatClient({ mode }: { mode: ChatMode }) {
   }, [filter]);
 
   React.useEffect(() => {
-    return subscribeAdminInbox((updatedId) => {
-      void loadSessions(true);
-      if (updatedId && updatedId === selectedIdRef.current) {
-        void loadSessionDetail(updatedId);
+    loadSessionsRef.current = loadSessions;
+  }, [loadSessions]);
+
+  React.useEffect(() => {
+    loadSessionDetailRef.current = loadSessionDetail;
+  }, [loadSessionDetail]);
+
+  React.useEffect(() => {
+    return subscribeAdminInbox(
+      (updatedId) => {
+        void loadSessionsRef.current(true);
+        if (updatedId && updatedId === selectedIdRef.current) {
+          void loadSessionDetailRef.current(updatedId);
+        }
+      },
+      (status) => {
+        const previous = prevInboxConnRef.current;
+        prevInboxConnRef.current = status;
+        setInboxConnection(status);
+        if (
+          status === 'connected' &&
+          (previous === 'reconnecting' || previous === 'offline')
+        ) {
+          void loadSessionsRef.current(true);
+          if (selectedIdRef.current) {
+            void loadSessionDetailRef.current(selectedIdRef.current);
+          }
+        }
       }
-    });
-  }, [loadSessions, loadSessionDetail]);
+    );
+  }, []);
 
   const activeId = activeSession?.id ?? null;
   const activeSecret = activeSession?.realtimeSecret ?? null;
@@ -295,6 +339,20 @@ export function AdminChatClient({ mode }: { mode: ChatMode }) {
               typingTimerRef.current = null;
               setVisitorTyping(false);
             }, 4000);
+          }
+        }
+      },
+      (status) => {
+        const previous = prevSessionConnRef.current;
+        prevSessionConnRef.current = status;
+        setSessionConnection(status);
+        if (
+          status === 'connected' &&
+          (previous === 'reconnecting' || previous === 'offline')
+        ) {
+          void loadSessionsRef.current(true);
+          if (selectedIdRef.current === activeId) {
+            void loadSessionDetailRef.current(activeId);
           }
         }
       }
@@ -487,10 +545,38 @@ export function AdminChatClient({ mode }: { mode: ChatMode }) {
               Canlı Sohbet Konsolu
             </h1>
           </div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#22c55e]/40 bg-[#22c55e]/10 px-3 py-1 font-mono text-[10px] tracking-[0.14em] text-[#86efac] uppercase">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" />
-            <span>ÇEVRİMİÇİ YAYIN AKTİF</span>
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {connectionState !== 'connected' ? (
+              <span
+                role="status"
+                aria-live="polite"
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] uppercase',
+                  connectionState === 'reconnecting'
+                    ? 'border-[#ff4d00]/60 bg-[#ff4d00]/12 text-[#ff4d00]'
+                    : 'border-[#f0ede6]/25 bg-[#181a1f] text-[#8a8984]'
+                )}
+              >
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5',
+                    connectionState === 'reconnecting'
+                      ? 'animate-pulse bg-[#ff4d00]'
+                      : 'bg-[#8a8984]'
+                  )}
+                />
+                <span>
+                  {connectionState === 'reconnecting'
+                    ? 'Yeniden bağlanıyor...'
+                    : 'Çevrimdışı'}
+                </span>
+              </span>
+            ) : null}
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#22c55e]/40 bg-[#22c55e]/10 px-3 py-1 font-mono text-[10px] tracking-[0.14em] text-[#86efac] uppercase">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" />
+              <span>ÇEVRİMİÇİ YAYIN AKTİF</span>
+            </span>
+          </div>
         </header>
 
         {mode === 'demo' ? (

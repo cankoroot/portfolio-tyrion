@@ -5,6 +5,7 @@ import { ChangelogTimelineClient } from '@/components/changelog/ChangelogTimelin
 import { NowWidget } from '@/components/ui/NowWidget';
 import { getDictionary, isValidLocale } from '@/lib/i18n';
 import { getChangelogs, getSiteNow } from '@/lib/repositories';
+import { buildPageMetadata } from '@/lib/seo';
 
 export async function generateMetadata({
   params,
@@ -14,10 +15,12 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!isValidLocale(locale)) return {};
   const dict = getDictionary(locale).changelog;
-  return {
+  return buildPageMetadata({
+    locale,
+    path: '/gunluk',
     title: dict.title,
     description: dict.description,
-  };
+  });
 }
 
 export default async function ChangelogPage({

@@ -5,6 +5,7 @@ import { ProjectArchiveClient } from '@/components/projects/ProjectArchiveClient
 import { SectionHeader } from '@/components/ui/section-header';
 import { getDictionary, isValidLocale } from '@/lib/i18n';
 import { getProjects } from '@/lib/repositories';
+import { buildPageMetadata } from '@/lib/seo';
 
 export async function generateMetadata({
   params,
@@ -14,10 +15,12 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!isValidLocale(locale)) return {};
   const dict = getDictionary(locale).projects;
-  return {
+  return buildPageMetadata({
+    locale,
+    path: '/projeler',
     title: dict.title,
     description: dict.description,
-  };
+  });
 }
 
 export default async function ProjectsPage({

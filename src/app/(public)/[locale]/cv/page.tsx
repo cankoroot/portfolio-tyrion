@@ -8,6 +8,7 @@ import { HardwareModule } from '@/components/ui/hardware-module';
 import { CV_DATA } from '@/data/cv';
 import { getDictionary, isValidLocale, localizeHref } from '@/lib/i18n';
 import { getProjects } from '@/lib/repositories';
+import { buildPageMetadata } from '@/lib/seo';
 import { safeExternalUrl } from '@/lib/utils';
 
 export async function generateMetadata({
@@ -18,10 +19,12 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!isValidLocale(locale)) return {};
   const dict = getDictionary(locale).cv;
-  return {
+  return buildPageMetadata({
+    locale,
+    path: '/cv',
     title: dict.eyebrow,
     description: dict.subtitle,
-  };
+  });
 }
 
 export default async function CvPage({

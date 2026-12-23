@@ -14,14 +14,29 @@ import { signOutAdminAction } from '@/actions/admin';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { cn } from '@/lib/utils';
 
-const NAV_ITEMS = [
-  { href: '/admin', label: 'Özet', icon: LayoutDashboard },
-  { href: '/admin/chat', label: 'Canlı Chat', icon: MessageSquare },
-  { href: '/admin/analytics', label: 'Analitik', icon: BarChart3 },
-  { href: '/admin/projeler', label: 'Projeler', icon: Code2 },
-  { href: '/admin/yazilar', label: 'Yazılar', icon: BookOpen },
-  { href: '/admin/gunluk', label: 'Günlük', icon: History },
-  { href: '/admin/mesajlar', label: 'Mesajlar', icon: Mail },
+const NAV_GROUPS = [
+  {
+    label: 'Genel',
+    items: [
+      { href: '/admin', label: 'Özet', icon: LayoutDashboard },
+      { href: '/admin/analytics', label: 'Analitik', icon: BarChart3 },
+    ],
+  },
+  {
+    label: 'İçerik',
+    items: [
+      { href: '/admin/projeler', label: 'Projeler', icon: Code2 },
+      { href: '/admin/yazilar', label: 'Yazılar', icon: BookOpen },
+      { href: '/admin/gunluk', label: 'Now & Günlük', icon: History },
+    ],
+  },
+  {
+    label: 'İletişim',
+    items: [
+      { href: '/admin/mesajlar', label: 'Mesajlar', icon: Mail },
+      { href: '/admin/chat', label: 'Canlı Chat', icon: MessageSquare },
+    ],
+  },
 ];
 
 export function AdminShell({
@@ -82,26 +97,41 @@ export function AdminShell({
               </div>
             </div>
 
-            <nav aria-label="Admin" className="flex flex-wrap gap-1 lg:flex-col">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = activePath === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      'inline-flex items-center gap-2.5 rounded-[2px] border-l-2 px-3 py-2 font-mono text-[11px] tracking-[0.1em] uppercase transition-colors',
-                      active
-                        ? 'border-[#ff4d00] bg-[#181a1f] text-[#f0ede6]'
-                        : 'border-transparent text-[#8a8984] hover:bg-[#121316] hover:text-[#f0ede6]'
-                    )}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
+            <nav aria-label="Admin" className="space-y-4">
+              {NAV_GROUPS.map((group) => (
+                <div key={group.label} className="space-y-1.5">
+                  <p className="px-3 font-mono text-[9px] font-medium tracking-[0.2em] text-[#8a8984] uppercase">
+                    {group.label}
+                  </p>
+                  <div className="flex flex-wrap gap-1 lg:flex-col">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = activePath === item.href;
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          aria-current={active ? 'page' : undefined}
+                          className={cn(
+                            'inline-flex items-center gap-2.5 rounded-[2px] border-l-2 px-3 py-2 font-mono text-[11px] tracking-[0.08em] uppercase transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#ff4d00]',
+                            active
+                              ? 'border-[#ff4d00] bg-[#ff4d00]/12 font-semibold text-[#f0ede6]'
+                              : 'border-transparent text-[#8a8984] hover:bg-[#121316] hover:text-[#f0ede6]'
+                          )}
+                        >
+                          <Icon
+                            className={cn(
+                              'h-3.5 w-3.5',
+                              active ? 'text-[#ff4d00]' : 'text-[#8a8984]'
+                            )}
+                          />
+                          <span>{item.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </nav>
           </div>
 
@@ -110,7 +140,7 @@ export function AdminShell({
               <form action={signOutAdminAction}>
                 <button
                   type="submit"
-                  className="inline-flex w-full items-center gap-2 rounded-[2px] border border-[#f0ede6]/16 bg-[#121316] px-3 py-2 font-mono text-[11px] tracking-[0.12em] text-[#f0ede6] uppercase transition-colors hover:border-[#ff4d00] hover:text-[#ff4d00]"
+                  className="inline-flex w-full items-center gap-2 rounded-[2px] border border-[#f0ede6]/16 bg-[#121316] px-3 py-2 font-mono text-[11px] tracking-[0.12em] text-[#f0ede6] uppercase transition-colors hover:border-[#ff4d00] hover:text-[#ff4d00] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#ff4d00]"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span>Çıkış Yap</span>
@@ -120,7 +150,7 @@ export function AdminShell({
 
             <Link
               href="/tr"
-              className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.12em] text-[#8a8984] uppercase transition-colors hover:text-[#ff4d00]"
+              className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.12em] text-[#8a8984] uppercase transition-colors hover:text-[#ff4d00] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#ff4d00]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Public siteye dön</span>

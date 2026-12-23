@@ -5,6 +5,7 @@ import { BlogArchiveClient } from '@/components/blog/BlogArchiveClient';
 import { SectionHeader } from '@/components/ui/section-header';
 import { getDictionary, isValidLocale } from '@/lib/i18n';
 import { getPosts } from '@/lib/repositories';
+import { buildPageMetadata } from '@/lib/seo';
 
 export async function generateMetadata({
   params,
@@ -14,10 +15,12 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!isValidLocale(locale)) return {};
   const dict = getDictionary(locale).blog;
-  return {
+  return buildPageMetadata({
+    locale,
+    path: '/blog',
     title: dict.title,
     description: dict.description,
-  };
+  });
 }
 
 export default async function BlogPage({

@@ -471,12 +471,16 @@
     "eyebrow": "00 // ŞU AN NE YAPIYORUM",
     "title": "Aktif odak",
     "activeProject": "Aktif Proje",
-    "reading": "Okuma",
+    "reading": "Şu an okuduğum kitap",
+    "movie": "Yeni izlediğim film",
+    "language": "Öğrenmekte olduğum dil",
     "learning": "Odak Teknoloji",
     "statusNote": "Durum Notu",
     "updatedAt": "Son güncelleme",
     "openProject": "Projeyi incele",
-    "progressLabel": "İlerleme"
+    "progressLabel": "İlerleme",
+    "sourceLabel": "Kaynak",
+    "emptyValue": "Belirtilmedi"
   },
   "bookmarks": {
     "save": "Kaydet",

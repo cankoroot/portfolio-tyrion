@@ -8,6 +8,7 @@ import { ArchitectureDiagram } from '@/components/lab/ArchitectureDiagram';
 import { InteractivePlayground } from '@/components/lab/InteractivePlayground';
 import { ProjectAdrSection } from '@/components/projects/ProjectAdrSection';
 import { ProjectCoverLightbox } from '@/components/projects/ProjectCoverLightbox';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { Badge } from '@/components/ui/badge';
 import { BookmarkButton } from '@/components/ui/BookmarkButton';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,8 @@ import {
   getProjectBySlug,
   getProjects,
 } from '@/lib/repositories';
+import { buildPageMetadata } from '@/lib/seo';
+import { SITE_CONFIG } from '@/lib/site-config';
 import { formatDate, safeExternalUrl, safeMediaPath } from '@/lib/utils';
 
 export async function generateStaticParams() {
@@ -43,10 +46,13 @@ export async function generateMetadata({
   const project = await getProjectBySlug(locale, slug);
   if (!project) return {};
 
-  return {
+  return buildPageMetadata({
+    locale,
+    path: `/projeler/${encodeURIComponent(project.slug)}`,
     title: project.title,
     description: project.tagline,
-  };
+    tags: project.techStack,
+  });
 }
 
 export default async function ProjectDetailPage({
@@ -88,8 +94,29 @@ export default async function ProjectDetailPage({
     relatedVersionSet.has(c.version)
   );
 
+  const softwareJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: project.title,
+    description: project.tagline,
+    applicationCategory: project.category,
+    operatingSystem:
+      project.category === 'MOBILE' ? 'iOS, Android' : 'Web',
+    url: `${SITE_CONFIG.siteUrl}/${locale}/projeler/${encodeURIComponent(project.slug)}`,
+    ...(liveUrl ? { installUrl: liveUrl } : {}),
+    ...(githubUrl ? { codeRepository: githubUrl } : {}),
+    dateCreated: `${project.year}-01-01`,
+    inLanguage: locale === 'tr' ? 'tr-TR' : 'en-US',
+    author: {
+      '@type': 'Person',
+      name: SITE_CONFIG.name,
+      url: SITE_CONFIG.siteUrl,
+    },
+  };
+
   return (
     <article className="mx-auto max-w-6xl px-4 pb-28 pt-28 sm:px-6 sm:pt-32 lg:px-8">
+      <JsonLd data={softwareJsonLd} />
       <Link
         href={localizeHref(locale, '/projeler')}
         className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.16em] text-[#8a8984] uppercase transition-colors hover:text-[#ff4d00]"

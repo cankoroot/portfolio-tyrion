@@ -22,26 +22,32 @@ export const dynamic = 'force-dynamic';
 
 const QUICK_LINKS = [
   {
+    href: '/admin/analytics',
+    label: 'Analitik',
+    desc: 'Çerezsiz, KVKK uyumlu günlük trafik ve okuma derinliği',
+    icon: BarChart3,
+  },
+  {
     href: '/admin/projeler',
     label: 'Projeler',
-    desc: 'Proje kayıtları, mimari şema JSON ve öne çıkarma',
+    desc: 'Proje kayıtları, yayın durumu ve mimari notlar',
     icon: Code2,
   },
   {
     href: '/admin/yazilar',
-    label: 'Yazılar & Haberler',
-    desc: 'TipTap v3 editör, Shiki kod blokları ve FSEK atıfları',
+    label: 'Yazılar',
+    desc: 'Tiptap editör, kod blokları ve FSEK kaynak atıfları',
     icon: BookOpen,
   },
   {
     href: '/admin/gunluk',
-    label: 'Günlük & NOW',
-    desc: 'Sürüm kayıtları ve canlı SiteNow durum kartı',
+    label: 'Now & Günlük',
+    desc: 'Kitap, film, dil kartları ve sürüm günlüğü kayıtları',
     icon: History,
   },
   {
     href: '/admin/mesajlar',
-    label: 'İletişim Mesajları',
+    label: 'Mesajlar',
     desc: 'KVKK saklama süresi ve kalıcı imha kontrolleri',
     icon: Mail,
   },
@@ -50,12 +56,6 @@ const QUICK_LINKS = [
     label: 'Canlı Chat',
     desc: 'Gerçek zamanlı ziyaretçi oturumları ve ek dosyalar',
     icon: MessageSquare,
-  },
-  {
-    href: '/admin/analytics',
-    label: 'Analitik',
-    desc: 'Çerezsiz, KVKK uyumlu günlük trafik ve okuma derinliği',
-    icon: BarChart3,
   },
 ];
 
@@ -303,7 +303,27 @@ export default async function AdminOverviewPage() {
                       />
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 border-t border-[#f0ede6]/10 pt-3 font-mono text-[10px] text-[#8a8984]">
+                  <div className="grid gap-2 border-t border-[#f0ede6]/10 pt-3 font-mono text-[10px] sm:grid-cols-3">
+                    <div className="rounded-[1px] border border-[#f0ede6]/10 bg-[#0a0b0c] p-2">
+                      <p className="text-[#ff4d00] uppercase">Kitap</p>
+                      <p className="mt-1 truncate text-[#f0ede6]">
+                        {siteNow.readingTitle || '—'}
+                      </p>
+                    </div>
+                    <div className="rounded-[1px] border border-[#f0ede6]/10 bg-[#0a0b0c] p-2">
+                      <p className="text-[#ff4d00] uppercase">Film</p>
+                      <p className="mt-1 truncate text-[#f0ede6]">
+                        {siteNow.movieTitle || '—'}
+                      </p>
+                    </div>
+                    <div className="rounded-[1px] border border-[#f0ede6]/10 bg-[#0a0b0c] p-2">
+                      <p className="text-[#ff4d00] uppercase">Dil</p>
+                      <p className="mt-1 truncate text-[#f0ede6]">
+                        {siteNow.languageName || '—'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#8a8984]">
                     <span className="rounded-[1px] border border-[#f0ede6]/14 px-2 py-0.5 text-[#f0ede6] uppercase">
                       {`mode: ${siteNow.statusMode}`}
                     </span>

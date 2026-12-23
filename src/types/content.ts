@@ -188,6 +188,14 @@ export interface SiteNowData {
     author: string;
     url: string | null;
   };
+  movie: {
+    title: string;
+    directorYear: string;
+  };
+  language: {
+    name: string;
+    note: string;
+  };
   learning: {
     tech: string;
     noteTr: string;

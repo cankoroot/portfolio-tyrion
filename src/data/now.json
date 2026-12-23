@@ -13,6 +13,14 @@
     "author": "Martin Kleppmann",
     "url": "https://dataintensive.net/"
   },
+  "movie": {
+    "title": "Heat",
+    "directorYear": "Michael Mann, 1995"
+  },
+  "language": {
+    "name": "Almanca (A2)",
+    "note": "Günlük 20 dk teknik metin ve dinleme pratiği"
+  },
   "learning": {
     "topic": "WebGL / GLSL & PostgreSQL Internals",
     "note": {

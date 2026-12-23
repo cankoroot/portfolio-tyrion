@@ -18,6 +18,7 @@ import {
   publishLocalInboxPing,
   subscribeAdminPresence,
   subscribeSessionChannel,
+  type RealtimeConnectionState,
 } from './realtime-client';
 
 function mergeUniqueMessages(
@@ -37,6 +38,8 @@ export function ChatWidget({ locale }: { locale: Locale }) {
   const [session, setSession] = React.useState<ChatSessionDTO | null>(null);
   const [adminOnline, setAdminOnline] = React.useState(false);
   const [adminTyping, setAdminTyping] = React.useState(false);
+  const [connectionState, setConnectionState] =
+    React.useState<RealtimeConnectionState>('connected');
   const [optimisticIds, setOptimisticIds] = React.useState<Set<string>>(
     () => new Set()
   );
@@ -44,6 +47,7 @@ export function ChatWidget({ locale }: { locale: Locale }) {
   // Composer & pre-session compact KVKK state
   const [draft, setDraft] = React.useState('');
   const [visitorName, setVisitorName] = React.useState('');
+  const [website, setWebsite] = React.useState('');
   const [kvkkAck, setKvkkAck] = React.useState(false);
   const [kvkkHighlight, setKvkkHighlight] = React.useState(false);
   const [sending, setSending] = React.useState(false);
@@ -63,6 +67,10 @@ export function ChatWidget({ locale }: { locale: Locale }) {
   const emitTypingRef = React.useRef<((isTyping: boolean) => void) | null>(null);
   const typingClearTimerRef = React.useRef<number | null>(null);
   const focusTimerRef = React.useRef<number | null>(null);
+  const fetchSessionRef = React.useRef<(silent?: boolean) => Promise<void>>(
+    async () => {}
+  );
+  const prevConnectionRef = React.useRef<RealtimeConnectionState>('connected');
 
   React.useEffect(() => {
     return () => {
@@ -225,6 +233,10 @@ export function ChatWidget({ locale }: { locale: Locale }) {
   const realtimeSecret = session?.realtimeSecret ?? null;
 
   React.useEffect(() => {
+    fetchSessionRef.current = fetchSession;
+  }, [fetchSession]);
+
+  React.useEffect(() => {
     if (!sessionId || !realtimeSecret) {
       emitTypingRef.current = null;
       return;
@@ -237,7 +249,7 @@ export function ChatWidget({ locale }: { locale: Locale }) {
         if (event.type === 'new_message') {
           const incoming = event.payload.message;
           setSession((prev) =>
-            prev
+            prev && prev.id === sessionId
               ? { ...prev, messages: mergeUniqueMessages(prev.messages, incoming) }
               : prev
           );
@@ -248,7 +260,7 @@ export function ChatWidget({ locale }: { locale: Locale }) {
         } else if (event.type === 'messages_read') {
           const idSet = new Set(event.payload.messageIds);
           setSession((prev) =>
-            prev
+            prev && prev.id === sessionId
               ? {
                   ...prev,
                   messages: prev.messages.map((m) =>
@@ -273,10 +285,23 @@ export function ChatWidget({ locale }: { locale: Locale }) {
           }
         } else if (event.type === 'session_status') {
           setSession((prev) =>
-            prev ? { ...prev, status: event.payload.status } : prev
+            prev && prev.id === sessionId
+              ? { ...prev, status: event.payload.status }
+              : prev
           );
         } else if (event.type === 'session_deleted') {
-          setSession(null);
+          setSession((prev) => (prev && prev.id === sessionId ? null : prev));
+        }
+      },
+      (status) => {
+        const previous = prevConnectionRef.current;
+        prevConnectionRef.current = status;
+        setConnectionState(status);
+        if (
+          status === 'connected' &&
+          (previous === 'reconnecting' || previous === 'offline')
+        ) {
+          void fetchSessionRef.current(true);
         }
       }
     );
@@ -321,6 +346,7 @@ export function ChatWidget({ locale }: { locale: Locale }) {
           visitorName: visitorName.trim(),
           initialMessage: initialText,
           kvkkNoticeAck: true,
+          website,
           locale,
         }),
       });
@@ -337,6 +363,7 @@ export function ChatWidget({ locale }: { locale: Locale }) {
       if (data.mode) setMode(data.mode);
       setSession(data.session);
       setVisitorName('');
+      setWebsite('');
       setKvkkAck(false);
       setKvkkHighlight(false);
       if (effectiveMode === 'demo') {
@@ -344,7 +371,7 @@ export function ChatWidget({ locale }: { locale: Locale }) {
       }
       return { session: data.session, mode: effectiveMode };
     },
-    [visitorName, locale, dict.errorGeneric, mode]
+    [visitorName, website, locale, dict.errorGeneric, mode]
   );
 
   const handleResetSession = async () => {
@@ -563,6 +590,36 @@ export function ChatWidget({ locale }: { locale: Locale }) {
           </div>
 
           <div className="flex items-center gap-2">
+            {connectionState !== 'connected' ? (
+              <span
+                role="status"
+                aria-live="polite"
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 font-mono text-[9px] tracking-[0.14em] uppercase',
+                  connectionState === 'reconnecting'
+                    ? 'border-[#ff4d00]/60 bg-[#ff4d00]/12 text-[#ff4d00]'
+                    : 'border-[#f0ede6]/25 bg-[#181a1f] text-[#8a8984]'
+                )}
+              >
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5',
+                    connectionState === 'reconnecting'
+                      ? 'animate-pulse bg-[#ff4d00]'
+                      : 'bg-[#8a8984]'
+                  )}
+                />
+                <span>
+                  {connectionState === 'reconnecting'
+                    ? locale === 'tr'
+                      ? 'Yeniden bağlanıyor...'
+                      : 'Reconnecting...'
+                    : locale === 'tr'
+                      ? 'Çevrimdışı'
+                      : 'Offline'}
+                </span>
+              </span>
+            ) : null}
             {mode === 'demo' ? (
               <span className="rounded-full border border-[#d97706]/45 bg-[#d97706]/10 px-2.5 py-1 font-mono text-[9px] tracking-[0.12em] text-[#fcd34d] uppercase">
                 DEMO
@@ -740,6 +797,19 @@ export function ChatWidget({ locale }: { locale: Locale }) {
                   )}
                 >
                   <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+                    >
+                      <input
+                        type="text"
+                        name="website"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={website}
+                        onChange={(e) => setWebsite(e.target.value)}
+                      />
+                    </div>
                     <input
                       type="text"
                       value={visitorName}

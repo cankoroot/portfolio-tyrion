@@ -1,9 +1,10 @@
 'use client';
 
 import * as React from 'react';
+import dynamic from 'next/dynamic';
 import {
-  AlertCircle,
-  Check,
+  ChevronDown,
+  Code2,
   Eye,
   EyeOff,
   Loader2,
@@ -19,11 +20,25 @@ import {
 } from '@/actions/admin';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import { Input, Textarea } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import type { PlaygroundPresetId, ProjectCategory } from '@/types/content';
-import { RichTextEditor } from './RichTextEditor';
+import { AdminConfirmDialog } from './AdminConfirmDialog';
+import { AdminToast, type AdminToastState } from './AdminToast';
+
+const RichTextEditor = dynamic(
+  () => import('./RichTextEditor').then((mod) => mod.RichTextEditor),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[240px] items-center justify-center rounded-[2px] border border-[#f0ede6]/14 bg-[#0a0b0c] font-mono text-xs text-[#8a8984]">
+        Editör yükleniyor...
+      </div>
+    ),
+  }
+);
 
 export interface AdminProjectRow {
   id: string;
@@ -52,19 +67,20 @@ export interface AdminProjectRow {
   sortOrder: number;
 }
 
-const CATEGORIES: ProjectCategory[] = [
-  'FULLSTACK',
-  'SYSTEMS',
-  'MOBILE',
-  'AI',
-  'CREATIVE_3D',
+const CATEGORIES: Array<{ value: ProjectCategory; label: string }> = [
+  { value: 'FULLSTACK', label: 'Full-Stack' },
+  { value: 'SYSTEMS', label: 'Sistem' },
+  { value: 'MOBILE', label: 'Mobil' },
+  { value: 'AI', label: 'Yapay Zekâ' },
+  { value: 'CREATIVE_3D', label: '3D & Shader' },
 ];
-const PRESETS: Array<PlaygroundPresetId | ''> = [
-  '',
-  'motion',
-  'queue',
-  'sync',
-  'shader',
+
+const PRESETS: Array<{ value: PlaygroundPresetId | ''; label: string }> = [
+  { value: '', label: 'Simülatör yok' },
+  { value: 'motion', label: 'Motion Spring' },
+  { value: 'queue', label: 'Skip Locked Kuyruk' },
+  { value: 'sync', label: 'Delta Sync' },
+  { value: 'shader', label: 'GLSL Dalga' },
 ];
 
 interface FormState {
@@ -94,6 +110,22 @@ interface FormState {
   sortOrder: number;
 }
 
+function slugifyTr(input: string): string {
+  return input
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 120);
+}
+
 function emptyForm(): FormState {
   return {
     slug: '',
@@ -113,16 +145,24 @@ function emptyForm(): FormState {
     liveUrl: '',
     githubUrl: '',
     year: new Date().getFullYear(),
-    status: 'PRODUCTION',
+    status: 'Production',
     architectureGraph: '',
     playgroundPreset: '',
     featured: false,
-    published: false,
+    published: true,
     sortOrder: 0,
   };
 }
 
-function toFormState(row: AdminProjectRow): FormState {
+function rowToForm(row: AdminProjectRow): FormState {
+  const validPreset =
+    row.playgroundPreset === 'motion' ||
+    row.playgroundPreset === 'queue' ||
+    row.playgroundPreset === 'sync' ||
+    row.playgroundPreset === 'shader'
+      ? row.playgroundPreset
+      : '';
+
   return {
     id: row.id,
     slug: row.slug,
@@ -146,11 +186,15 @@ function toFormState(row: AdminProjectRow): FormState {
     architectureGraph: row.architectureGraph
       ? JSON.stringify(row.architectureGraph, null, 2)
       : '',
-    playgroundPreset: (row.playgroundPreset as PlaygroundPresetId | null) ?? '',
+    playgroundPreset: validPreset,
     featured: row.featured,
     published: row.published,
     sortOrder: row.sortOrder,
   };
+}
+
+function FieldHint({ children }: { children: React.ReactNode }) {
+  return <p className="text-[11px] leading-snug text-[#8a8984]">{children}</p>;
 }
 
 export function AdminProjectsClient({
@@ -159,122 +203,207 @@ export function AdminProjectsClient({
   initialProjects: AdminProjectRow[];
 }) {
   const [rows, setRows] = React.useState(initialProjects);
-  const [editing, setEditing] = React.useState<FormState | null>(null);
-  const [langTab, setLangTab] = React.useState<'tr' | 'en'>('tr');
-  const [pending, setPending] = React.useState(false);
-  const [feedback, setFeedback] = React.useState<{
-    kind: 'ok' | 'err';
-    text: string;
-  } | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(
+  const [form, setForm] = React.useState<FormState | null>(null);
+  const [slugTouched, setSlugTouched] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
+  const [busyId, setBusyId] = React.useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<AdminProjectRow | null>(
     null
   );
+  const [deleting, setDeleting] = React.useState(false);
+  const [toast, setToast] = React.useState<AdminToastState | null>(null);
 
-  const graphStatus = React.useMemo(() => {
-    const raw = editing?.architectureGraph.trim() ?? '';
-    if (!raw) return { state: 'empty' as const, msg: 'Opsiyonel JSON' };
+  const openNewForm = () => {
+    setForm(emptyForm());
+    setSlugTouched(false);
+  };
+
+  const openEditForm = (row: AdminProjectRow) => {
+    setForm(rowToForm(row));
+    setSlugTouched(true);
+  };
+
+  const rawGraph = form?.architectureGraph ?? '';
+  const jsonValidationHint = React.useMemo(() => {
+    if (!rawGraph.trim()) return null;
     try {
-      const parsed: unknown = JSON.parse(raw);
-      if (
-        typeof parsed === 'object' &&
-        parsed !== null &&
-        'nodes' in parsed &&
-        'edges' in parsed &&
-        Array.isArray((parsed as { nodes: unknown }).nodes) &&
-        Array.isArray((parsed as { edges: unknown }).edges)
-      ) {
-        const n = (parsed as { nodes: unknown[] }).nodes.length;
-        const e = (parsed as { edges: unknown[] }).edges.length;
-        return { state: 'ok' as const, msg: `Geçerli JSON (${n} node / ${e} edge)` };
+      const parsed = JSON.parse(rawGraph) as {
+        nodes?: unknown;
+        edges?: unknown;
+      };
+      if (!Array.isArray(parsed.nodes) || !Array.isArray(parsed.edges)) {
+        return { ok: false, text: 'JSON içinde "nodes" ve "edges" dizileri gerekli.' };
       }
-      return { state: 'err' as const, msg: 'nodes ve edges dizileri gerekli' };
+      return {
+        ok: true,
+        text: `Geçerli JSON: ${parsed.nodes.length} düğüm, ${parsed.edges.length} bağlantı.`,
+      };
     } catch {
-      return { state: 'err' as const, msg: 'JSON sözdizimi hatası' };
+      return { ok: false, text: 'JSON sözdizimi hatalı. Kaydetmeden önce kontrol edin.' };
     }
-  }, [editing?.architectureGraph]);
+  }, [rawGraph]);
 
-  const handleSave = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!editing) return;
-    setPending(true);
-    setFeedback(null);
+  const handleTitleChange = (value: string) => {
+    setForm((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        titleTr: value,
+        ...(!prev.id && !slugTouched ? { slug: slugifyTr(value) } : {}),
+      };
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form) return;
+    setSaving(true);
 
     const payload = {
-      ...(editing.id ? { id: editing.id } : {}),
-      slug: editing.slug.trim(),
-      titleTr: editing.titleTr,
-      titleEn: editing.titleEn,
-      taglineTr: editing.taglineTr,
-      taglineEn: editing.taglineEn,
-      summaryTr: editing.summaryTr,
-      summaryEn: editing.summaryEn,
-      architectureTr: editing.architectureTr || null,
-      architectureEn: editing.architectureEn || null,
-      highlightsTr: editing.highlightsTr
+      ...(form.id ? { id: form.id } : {}),
+      slug: (form.slug || slugifyTr(form.titleTr)).trim(),
+      titleTr: form.titleTr,
+      titleEn: form.titleEn,
+      taglineTr: form.taglineTr,
+      taglineEn: form.taglineEn,
+      summaryTr: form.summaryTr,
+      summaryEn: form.summaryEn,
+      architectureTr: form.architectureTr || null,
+      architectureEn: form.architectureEn || null,
+      highlightsTr: form.highlightsTr
         .split('\n')
-        .map((s) => s.trim())
+        .map((line) => line.trim())
         .filter(Boolean),
-      highlightsEn: editing.highlightsEn
+      highlightsEn: form.highlightsEn
         .split('\n')
-        .map((s) => s.trim())
+        .map((line) => line.trim())
         .filter(Boolean),
-      category: editing.category,
-      techStack: editing.techStack
+      category: form.category,
+      techStack: form.techStack
         .split(',')
-        .map((s) => s.trim())
+        .map((item) => item.trim())
         .filter(Boolean),
-      coverImage: editing.coverImage.trim(),
-      liveUrl: editing.liveUrl.trim(),
-      githubUrl: editing.githubUrl.trim(),
-      year: Number(editing.year),
-      status: editing.status.trim(),
-      architectureGraph: editing.architectureGraph.trim() || null,
-      playgroundPreset: editing.playgroundPreset || null,
-      featured: editing.featured,
-      published: editing.published,
-      sortOrder: Number(editing.sortOrder),
+      coverImage: form.coverImage,
+      liveUrl: form.liveUrl,
+      githubUrl: form.githubUrl,
+      year: Number(form.year),
+      status: form.status,
+      architectureGraph: form.architectureGraph.trim() || null,
+      playgroundPreset: form.playgroundPreset || null,
+      featured: form.featured,
+      published: form.published,
+      sortOrder: Number(form.sortOrder),
     };
 
-    const res = await saveProjectAction(payload);
-    setPending(false);
-    if (!res.ok) {
-      setFeedback({ kind: 'err', text: res.error ?? 'Kayıt başarısız.' });
-      return;
-    }
+    try {
+      const res = await saveProjectAction(payload);
+      if (!res.ok || !res.data) {
+        setToast({ kind: 'err', text: res.error ?? 'Proje kaydedilemedi.' });
+        setSaving(false);
+        return;
+      }
 
-    setFeedback({ kind: 'ok', text: 'Proje kaydedildi ve önbellek yenilendi.' });
-    window.location.reload();
+      const nextRow: AdminProjectRow = {
+        id: res.data.id,
+        slug: res.data.slug,
+        titleTr: payload.titleTr.trim(),
+        titleEn: (payload.titleEn || payload.titleTr).trim(),
+        taglineTr: payload.taglineTr.trim(),
+        taglineEn: (payload.taglineEn || payload.taglineTr).trim(),
+        summaryTr: payload.summaryTr.trim(),
+        summaryEn: (payload.summaryEn || payload.summaryTr).trim(),
+        architectureTr: payload.architectureTr,
+        architectureEn: payload.architectureEn || payload.architectureTr,
+        highlightsTr: payload.highlightsTr,
+        highlightsEn:
+          payload.highlightsEn.length > 0
+            ? payload.highlightsEn
+            : payload.highlightsTr,
+        category: payload.category,
+        techStack: payload.techStack,
+        coverImage: payload.coverImage || null,
+        liveUrl: payload.liveUrl || null,
+        githubUrl: payload.githubUrl || null,
+        year: payload.year,
+        status: payload.status.trim(),
+        architectureGraph: payload.architectureGraph
+          ? JSON.parse(payload.architectureGraph)
+          : null,
+        playgroundPreset: payload.playgroundPreset,
+        featured: payload.featured,
+        published: payload.published,
+        sortOrder: payload.sortOrder,
+      };
+
+      setRows((prev) => {
+        const exists = prev.some((item) => item.id === nextRow.id);
+        const updated = exists
+          ? prev.map((item) => (item.id === nextRow.id ? nextRow : item))
+          : [nextRow, ...prev];
+        return [...updated].sort(
+          (a, b) => a.sortOrder - b.sortOrder || b.year - a.year
+        );
+      });
+      setForm(null);
+      setToast({ kind: 'ok', text: 'Proje kaydedildi ve sitede güncellendi.' });
+    } catch {
+      setToast({ kind: 'err', text: 'Proje kaydedilemedi.' });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleToggle = async (
     id: string,
     flag: 'published' | 'featured',
-    nextVal: boolean
+    next: boolean
   ) => {
-    setFeedback(null);
-    const res = await toggleProjectFlagAction(id, flag, nextVal);
-    if (!res.ok) {
-      setFeedback({ kind: 'err', text: res.error ?? 'Güncellenemedi.' });
-      return;
+    setBusyId(id);
+    try {
+      const res = await toggleProjectFlagAction(id, flag, next);
+      if (!res.ok) {
+        setToast({ kind: 'err', text: res.error ?? 'Durum güncellenemedi.' });
+        return;
+      }
+      setRows((prev) =>
+        prev.map((row) => (row.id === id ? { ...row, [flag]: next } : row))
+      );
+      setToast({
+        kind: 'ok',
+        text:
+          flag === 'published'
+            ? next
+              ? 'Proje yayınlandı.'
+              : 'Proje taslağa alındı.'
+            : next
+              ? 'Proje öne çıkarıldı.'
+              : 'Proje öne çıkarmadan kaldırıldı.',
+      });
+    } catch {
+      setToast({ kind: 'err', text: 'Durum güncellenemedi.' });
+    } finally {
+      setBusyId(null);
     }
-    setRows((prev) =>
-      prev.map((row) =>
-        row.id === id ? { ...row, [flag]: nextVal } : row
-      )
-    );
   };
 
-  const handleDelete = async (id: string) => {
-    setFeedback(null);
-    const res = await deleteProjectAction(id);
-    if (!res.ok) {
-      setFeedback({ kind: 'err', text: res.error ?? 'Silinemedi.' });
-      return;
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await deleteProjectAction(deleteTarget.id);
+      if (!res.ok) {
+        setToast({ kind: 'err', text: res.error ?? 'Proje silinemedi.' });
+        return;
+      }
+      setRows((prev) => prev.filter((row) => row.id !== deleteTarget.id));
+      if (form?.id === deleteTarget.id) setForm(null);
+      setDeleteTarget(null);
+      setToast({ kind: 'ok', text: 'Proje silindi.' });
+    } catch {
+      setToast({ kind: 'err', text: 'Proje silinemedi.' });
+    } finally {
+      setDeleting(false);
     }
-    setRows((prev) => prev.filter((r) => r.id !== id));
-    setConfirmDeleteId(null);
-    if (editing?.id === id) setEditing(null);
-    setFeedback({ kind: 'ok', text: 'Proje silindi.' });
   };
 
   return (
@@ -282,475 +411,663 @@ export function AdminProjectsClient({
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#f0ede6]/12 pb-5">
         <div>
           <p className="font-mono text-[10px] tracking-[0.16em] text-[#ff4d00] uppercase">
-            {'ADMIN // PROJELER CMS'}
+            {'İÇERİK // PROJELER'}
           </p>
           <h1 className="font-display mt-1 text-2xl font-semibold text-[#f0ede6] sm:text-3xl">
             Projeler ({rows.length})
           </h1>
+          <p className="mt-1 text-xs text-[#8a8984]">
+            Ana sayfa vitrini ve /projeler dizinindeki tüm sistem kayıtlarını
+            buradan yönetebilirsiniz.
+          </p>
         </div>
-        <Button
-          type="button"
-          variant="primary"
-          size="sm"
-          onClick={() => {
-            setEditing(emptyForm());
-            setLangTab('tr');
-            setFeedback(null);
-          }}
-        >
+
+        <Button type="button" variant="primary" size="sm" onClick={openNewForm}>
           <Plus className="h-3.5 w-3.5" />
           <span>Yeni Proje</span>
         </Button>
       </header>
 
-      {feedback ? (
-        <div
-          role="status"
-          className={cn(
-            'flex items-center gap-2 rounded-[2px] border px-4 py-2.5 font-mono text-xs',
-            feedback.kind === 'ok'
-              ? 'border-[#22c55e]/50 bg-[#22c55e]/10 text-[#86efac]'
-              : 'border-[#ff4d00]/60 bg-[#ff4d00]/10 text-[#ff4d00]'
-          )}
-        >
-          {feedback.kind === 'ok' ? (
-            <Check className="h-3.5 w-3.5" />
-          ) : (
-            <AlertCircle className="h-3.5 w-3.5" />
-          )}
-          <span>{feedback.text}</span>
-        </div>
-      ) : null}
-
-      {editing ? (
+      {form ? (
         <HardwareModule tone="chassis" className="p-5 sm:p-6">
-          <form onSubmit={(e) => void handleSave(e)} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0ede6]/12 pb-4">
-              <h2 className="font-display text-lg font-semibold text-[#f0ede6]">
-                {editing.id ? `Düzenle: ${editing.slug}` : 'Yeni Proje Oluştur'}
-              </h2>
-              <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-[2px] border border-[#f0ede6]/16 bg-[#0a0b0c] p-0.5 font-mono text-[10px]">
-                  <button
-                    type="button"
-                    onClick={() => setLangTab('tr')}
-                    className={cn(
-                      'rounded-[1px] px-3 py-1 uppercase',
-                      langTab === 'tr'
-                        ? 'bg-[#ff4d00] font-semibold text-[#0a0b0c]'
-                        : 'text-[#8a8984]'
-                    )}
-                  >
-                    TR
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLangTab('en')}
-                    className={cn(
-                      'rounded-[1px] px-3 py-1 uppercase',
-                      langTab === 'en'
-                        ? 'bg-[#ff4d00] font-semibold text-[#0a0b0c]'
-                        : 'text-[#8a8984]'
-                    )}
-                  >
-                    EN
-                  </button>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setEditing(null)}
-                >
-                  İptal
-                </Button>
+              <div>
+                <h2 className="font-display text-lg font-semibold text-[#f0ede6]">
+                  {form.id ? 'Projeyi Düzenle' : 'Yeni Proje Oluştur'}
+                </h2>
+                <p className="mt-0.5 text-xs text-[#8a8984]">
+                  Önce Türkçe temel bilgileri girin; URL ve İngilizce çeviri gibi
+                  teknik alanlar alttaki Gelişmiş Ayarlar bölümündedir.
+                </p>
               </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setForm(null)}
+              >
+                Vazgeç
+              </Button>
             </div>
 
-            {langTab === 'en' ? (
-              <p className="font-mono text-[10px] text-[#8a8984]">
-                İpucu: EN alanları boş bırakılırsa kayıt sırasında otomatik olarak TR içeriğiyle doldurulur.
-              </p>
-            ) : null}
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="space-y-1">
-                <span className="font-mono text-[10px] text-[#8a8984] uppercase">Slug *</span>
+            <div className="grid gap-5">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="proj-title-tr"
+                  className="font-mono text-[11px] font-medium text-[#f0ede6] uppercase"
+                >
+                  Proje Başlığı *
+                </label>
                 <Input
+                  id="proj-title-tr"
                   required
-                  value={editing.slug}
-                  onChange={(e) => setEditing({ ...editing, slug: e.target.value })}
-                  placeholder="ornek-proje"
+                  value={form.titleTr}
+                  onChange={(e) => handleTitleChange(e.target.value)}
+                  placeholder="Örn: KuzeyPulse Gözlemlenebilirlik Platformu"
                 />
-              </label>
-              <label className="space-y-1">
-                <span className="font-mono text-[10px] text-[#8a8984] uppercase">Kategori</span>
-                <select
-                  value={editing.category}
-                  onChange={(e) =>
-                    setEditing({ ...editing, category: e.target.value as ProjectCategory })
-                  }
-                  className="h-10 w-full rounded-[2px] border border-[#f0ede6]/18 bg-[#0a0b0c] px-3 font-mono text-xs text-[#f0ede6]"
+                <FieldHint>
+                  Ana sayfa indeksinde ve proje detay sayfasının en üstünde dev
+                  başlık olarak görünür.
+                </FieldHint>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="proj-tagline-tr"
+                  className="font-mono text-[11px] font-medium text-[#f0ede6] uppercase"
                 >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="space-y-1">
-                <span className="font-mono text-[10px] text-[#8a8984] uppercase">Yıl / Durum</span>
-                <div className="flex gap-2">
+                  Kısa Slogan *
+                </label>
+                <Input
+                  id="proj-tagline-tr"
+                  required
+                  value={form.taglineTr}
+                  onChange={(e) =>
+                    setForm({ ...form, taglineTr: e.target.value })
+                  }
+                  placeholder="Örn: Gerçek zamanlı telemetri boru hattı ve çok kiracılı alarm motoru."
+                />
+                <FieldHint>
+                  Proje listesinde ve arama motoru önizlemesinde başlığın hemen
+                  altında yer alan tek cümlelik özet.
+                </FieldHint>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="proj-category"
+                    className="font-mono text-[11px] font-medium text-[#f0ede6] uppercase"
+                  >
+                    Kategori
+                  </label>
+                  <select
+                    id="proj-category"
+                    value={form.category}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        category: e.target.value as ProjectCategory,
+                      })
+                    }
+                    className="h-10 w-full rounded-[2px] border border-[#f0ede6]/16 bg-[#0a0b0c] px-3 text-sm text-[#f0ede6] focus:border-[#ff4d00] focus:outline-none"
+                  >
+                    {CATEGORIES.map((cat) => (
+                      <option key={cat.value} value={cat.value}>
+                        {cat.label}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldHint>
+                    /projeler sayfasındaki kategori filtreleme düğmelerinde kullanılır.
+                  </FieldHint>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="proj-year"
+                    className="font-mono text-[11px] font-medium text-[#f0ede6] uppercase"
+                  >
+                    Yıl
+                  </label>
                   <Input
+                    id="proj-year"
                     type="number"
-                    value={editing.year}
+                    min={2000}
+                    max={2100}
+                    value={form.year}
                     onChange={(e) =>
-                      setEditing({ ...editing, year: Number(e.target.value) })
+                      setForm({ ...form, year: Number(e.target.value) })
                     }
-                    className="w-24"
                   />
+                  <FieldHint>
+                    Proje satırında kategori yanında gösterilen üretim yılı.
+                  </FieldHint>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="proj-status"
+                    className="font-mono text-[11px] font-medium text-[#f0ede6] uppercase"
+                  >
+                    Durum
+                  </label>
                   <Input
-                    value={editing.status}
-                    onChange={(e) => setEditing({ ...editing, status: e.target.value })}
-                  />
-                </div>
-              </label>
-              <label className="space-y-1">
-                <span className="font-mono text-[10px] text-[#8a8984] uppercase">
-                  Playground Preset
-                </span>
-                <select
-                  value={editing.playgroundPreset}
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      playgroundPreset: e.target.value as PlaygroundPresetId | '',
-                    })
-                  }
-                  className="h-10 w-full rounded-[2px] border border-[#f0ede6]/18 bg-[#0a0b0c] px-3 font-mono text-xs text-[#f0ede6]"
-                >
-                  {PRESETS.map((p) => (
-                    <option key={p || 'none'} value={p}>
-                      {p || 'Yok'}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            {langTab === 'tr' ? (
-              <div className="space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="space-y-1">
-                    <span className="font-mono text-[10px] text-[#8a8984] uppercase">Başlık (TR) *</span>
-                    <Input
-                      required
-                      value={editing.titleTr}
-                      onChange={(e) => setEditing({ ...editing, titleTr: e.target.value })}
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="font-mono text-[10px] text-[#8a8984] uppercase">Slogan (TR) *</span>
-                    <Input
-                      required
-                      value={editing.taglineTr}
-                      onChange={(e) => setEditing({ ...editing, taglineTr: e.target.value })}
-                    />
-                  </label>
-                </div>
-                <label className="block space-y-1">
-                  <span className="font-mono text-[10px] text-[#8a8984] uppercase">Özet (TR) *</span>
-                  <Textarea
+                    id="proj-status"
                     required
-                    rows={3}
-                    value={editing.summaryTr}
-                    onChange={(e) => setEditing({ ...editing, summaryTr: e.target.value })}
-                  />
-                </label>
-                <div className="space-y-1">
-                  <span className="font-mono text-[10px] text-[#8a8984] uppercase">
-                    Mimari Notlar (TR — Markdown / Tiptap)
-                  </span>
-                  <RichTextEditor
-                    value={editing.architectureTr}
-                    onChange={(md) => setEditing({ ...editing, architectureTr: md })}
-                    ariaLabel="Mimari notlar TR"
-                  />
-                </div>
-                <label className="block space-y-1">
-                  <span className="font-mono text-[10px] text-[#8a8984] uppercase">
-                    Öne Çıkan Kararlar (TR — satır satır)
-                  </span>
-                  <Textarea
-                    rows={3}
-                    value={editing.highlightsTr}
+                    value={form.status}
                     onChange={(e) =>
-                      setEditing({ ...editing, highlightsTr: e.target.value })
+                      setForm({ ...form, status: e.target.value })
                     }
+                    placeholder="Production / Beta / Arşiv"
                   />
-                </label>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="space-y-1">
-                    <span className="font-mono text-[10px] text-[#8a8984] uppercase">Title (EN)</span>
-                    <Input
-                      value={editing.titleEn}
-                      onChange={(e) => setEditing({ ...editing, titleEn: e.target.value })}
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="font-mono text-[10px] text-[#8a8984] uppercase">Tagline (EN)</span>
-                    <Input
-                      value={editing.taglineEn}
-                      onChange={(e) => setEditing({ ...editing, taglineEn: e.target.value })}
-                    />
-                  </label>
+                  <FieldHint>
+                    Detay sayfasında projenin mevcut yaşam döngüsü etiketi olarak
+                    listelenir.
+                  </FieldHint>
                 </div>
-                <label className="block space-y-1">
-                  <span className="font-mono text-[10px] text-[#8a8984] uppercase">Summary (EN)</span>
-                  <Textarea
-                    rows={3}
-                    value={editing.summaryEn}
-                    onChange={(e) => setEditing({ ...editing, summaryEn: e.target.value })}
-                  />
-                </label>
-                <div className="space-y-1">
-                  <span className="font-mono text-[10px] text-[#8a8984] uppercase">
-                    Architecture Notes (EN — Markdown / Tiptap)
-                  </span>
-                  <RichTextEditor
-                    value={editing.architectureEn}
-                    onChange={(md) => setEditing({ ...editing, architectureEn: md })}
-                    ariaLabel="Architecture notes EN"
-                  />
-                </div>
-                <label className="block space-y-1">
-                  <span className="font-mono text-[10px] text-[#8a8984] uppercase">
-                    Highlights (EN — one per line)
-                  </span>
-                  <Textarea
-                    rows={3}
-                    value={editing.highlightsEn}
-                    onChange={(e) =>
-                      setEditing({ ...editing, highlightsEn: e.target.value })
-                    }
-                  />
-                </label>
               </div>
-            )}
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="space-y-1 sm:col-span-2">
-                <span className="font-mono text-[10px] text-[#8a8984] uppercase">
-                  Tech Stack (virgülle)
-                </span>
-                <Input
-                  value={editing.techStack}
-                  onChange={(e) => setEditing({ ...editing, techStack: e.target.value })}
-                  placeholder="Next.js, PostgreSQL, Prisma"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="font-mono text-[10px] text-[#8a8984] uppercase">
-                  Kapak Görseli (/projects/... veya https://)
-                </span>
-                <Input
-                  value={editing.coverImage}
-                  onChange={(e) => setEditing({ ...editing, coverImage: e.target.value })}
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="font-mono text-[10px] text-[#8a8984] uppercase">Sıra (sortOrder)</span>
-                <Input
-                  type="number"
-                  value={editing.sortOrder}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="proj-summary-tr"
+                  className="font-mono text-[11px] font-medium text-[#f0ede6] uppercase"
+                >
+                  Özet Açıklama *
+                </label>
+                <Textarea
+                  id="proj-summary-tr"
+                  required
+                  rows={4}
+                  value={form.summaryTr}
                   onChange={(e) =>
-                    setEditing({ ...editing, sortOrder: Number(e.target.value) })
+                    setForm({ ...form, summaryTr: e.target.value })
                   }
+                  placeholder="Bu proje hangi problemi çözüyor, nasıl bir mimariyle geliştirildi?"
                 />
-              </label>
-              <label className="space-y-1 sm:col-span-2">
-                <span className="font-mono text-[10px] text-[#8a8984] uppercase">Canlı URL (https://)</span>
-                <Input
-                  value={editing.liveUrl}
-                  onChange={(e) => setEditing({ ...editing, liveUrl: e.target.value })}
+                <FieldHint>
+                  Proje detayındaki “01 // Teknik özet” bölümünde ilk paragraf
+                  olarak yayınlanır.
+                </FieldHint>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="proj-highlights-tr"
+                    className="font-mono text-[11px] font-medium text-[#f0ede6] uppercase"
+                  >
+                    Öne Çıkan Maddeler
+                  </label>
+                  <Textarea
+                    id="proj-highlights-tr"
+                    rows={4}
+                    value={form.highlightsTr}
+                    onChange={(e) =>
+                      setForm({ ...form, highlightsTr: e.target.value })
+                    }
+                    placeholder={'Her satıra bir madde yazın.\nÖrn: p95 gecikmede %60 düşüş'}
+                  />
+                  <FieldHint>
+                    Her satır, proje detay sayfasında onay işaretli mühendislik
+                    maddesi olarak görünür.
+                  </FieldHint>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="proj-tech"
+                    className="font-mono text-[11px] font-medium text-[#f0ede6] uppercase"
+                  >
+                    Kullanılan Teknolojiler
+                  </label>
+                  <Textarea
+                    id="proj-tech"
+                    rows={4}
+                    value={form.techStack}
+                    onChange={(e) =>
+                      setForm({ ...form, techStack: e.target.value })
+                    }
+                    placeholder="Örn: TypeScript, Next.js, PostgreSQL, Prisma 7, Redis"
+                  />
+                  <FieldHint>
+                    Virgülle ayırarak girin; sağdaki teknoloji yığını kutusunda
+                    etiket olarak listelenir.
+                  </FieldHint>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <p className="font-mono text-[11px] font-medium text-[#f0ede6] uppercase">
+                  Mimari Notlar (İsteğe bağlı)
+                </p>
+                <RichTextEditor
+                  value={form.architectureTr}
+                  onChange={(md) => setForm({ ...form, architectureTr: md })}
+                  ariaLabel="Proje mimari notları"
+                  placeholder="Veri akışı, indeks kararları veya kod blokları ekleyin..."
                 />
-              </label>
-              <label className="space-y-1 sm:col-span-2">
-                <span className="font-mono text-[10px] text-[#8a8984] uppercase">GitHub URL (https://)</span>
-                <Input
-                  value={editing.githubUrl}
-                  onChange={(e) => setEditing({ ...editing, githubUrl: e.target.value })}
-                />
-              </label>
+                <FieldHint>
+                  Proje detay sayfasında “03 // Mimari notlar” başlığı altında
+                  kod renklendirmeli olarak gösterilir.
+                </FieldHint>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-6 border-t border-[#f0ede6]/10 pt-4">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#f0ede6]">
+                  <input
+                    type="checkbox"
+                    checked={form.published}
+                    onChange={(e) =>
+                      setForm({ ...form, published: e.target.checked })
+                    }
+                    className="h-4 w-4 accent-[#ff4d00]"
+                  />
+                  <span>Yayında (ziyaretçilere görünür)</span>
+                </label>
+
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#f0ede6]">
+                  <input
+                    type="checkbox"
+                    checked={form.featured}
+                    onChange={(e) =>
+                      setForm({ ...form, featured: e.target.checked })
+                    }
+                    className="h-4 w-4 accent-[#ff4d00]"
+                  />
+                  <span>Öne çıkan (ana sayfada öncelikli)</span>
+                </label>
+              </div>
             </div>
 
-            <label className="block space-y-1">
-              <span className="flex items-center justify-between font-mono text-[10px] uppercase">
-                <span className="text-[#8a8984]">
-                  React Flow Architecture Graph JSON (nodes / edges)
-                </span>
-                <span
-                  className={cn(
-                    graphStatus.state === 'ok'
-                      ? 'text-[#86efac]'
-                      : graphStatus.state === 'err'
-                        ? 'text-[#ff4d00]'
-                        : 'text-[#8a8984]'
+            {/* Closed-by-default Advanced Settings */}
+            <details className="group rounded-[2px] border border-[#f0ede6]/14 bg-[#0a0b0c]/80">
+              <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-mono text-[11px] font-medium tracking-[0.12em] text-[#f0ede6] uppercase transition-colors hover:text-[#ff4d00]">
+                <span>Gelişmiş Ayarlar (URL, Medya, Diyagram JSON & İngilizce)</span>
+                <ChevronDown className="h-4 w-4 text-[#8a8984] transition-transform group-open:rotate-180" />
+              </summary>
+
+              <div className="space-y-5 border-t border-[#f0ede6]/10 p-4 sm:p-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="proj-slug"
+                      className="font-mono text-[10px] text-[#8a8984] uppercase"
+                    >
+                      URL Kısa Adı (Slug)
+                    </label>
+                    <Input
+                      id="proj-slug"
+                      value={form.slug}
+                      onChange={(e) => {
+                        setSlugTouched(true);
+                        setForm({ ...form, slug: e.target.value });
+                      }}
+                      placeholder="ornek-proje-adi"
+                    />
+                    <FieldHint>
+                      /projeler/<strong>{form.slug || 'slug'}</strong> adresinde
+                      kullanılır. Başlıktan otomatik üretilir.
+                    </FieldHint>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="proj-cover"
+                      className="font-mono text-[10px] text-[#8a8984] uppercase"
+                    >
+                      Kapak Görseli
+                    </label>
+                    <Input
+                      id="proj-cover"
+                      value={form.coverImage}
+                      onChange={(e) =>
+                        setForm({ ...form, coverImage: e.target.value })
+                      }
+                      placeholder="/projects/kuzeypulse.png"
+                    />
+                    <FieldHint>
+                      Güvenli yerel /projects/*.png veya https:// raster görsel
+                      adresi (.svg engellenir).
+                    </FieldHint>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="proj-live"
+                      className="font-mono text-[10px] text-[#8a8984] uppercase"
+                    >
+                      Canlı Sistem Linki
+                    </label>
+                    <Input
+                      id="proj-live"
+                      value={form.liveUrl}
+                      onChange={(e) =>
+                        setForm({ ...form, liveUrl: e.target.value })
+                      }
+                      placeholder="https://ornek.dev"
+                    />
+                    <FieldHint>
+                      Yalnızca https:// ile başlayan canlı demo bağlantısı.
+                    </FieldHint>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="proj-github"
+                      className="font-mono text-[10px] text-[#8a8984] uppercase"
+                    >
+                      GitHub Deposu
+                    </label>
+                    <Input
+                      id="proj-github"
+                      value={form.githubUrl}
+                      onChange={(e) =>
+                        setForm({ ...form, githubUrl: e.target.value })
+                      }
+                      placeholder="https://github.com/cankoroot/repo"
+                    />
+                    <FieldHint>
+                      Proje detayındaki “Kaynak kod” butonunun yönleneceği adres.
+                    </FieldHint>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="proj-sort"
+                      className="font-mono text-[10px] text-[#8a8984] uppercase"
+                    >
+                      Sıralama Önceliği
+                    </label>
+                    <Input
+                      id="proj-sort"
+                      type="number"
+                      min={0}
+                      max={10000}
+                      value={form.sortOrder}
+                      onChange={(e) =>
+                        setForm({ ...form, sortOrder: Number(e.target.value) })
+                      }
+                    />
+                    <FieldHint>
+                      Küçük sayılar (0, 1, 2) dizinde daha üst sırada listelenir.
+                    </FieldHint>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="proj-preset"
+                      className="font-mono text-[10px] text-[#8a8984] uppercase"
+                    >
+                      İnteraktif Simülatör Ön Ayarı
+                    </label>
+                    <select
+                      id="proj-preset"
+                      value={form.playgroundPreset}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          playgroundPreset: e.target.value as
+                            | PlaygroundPresetId
+                            | '',
+                        })
+                      }
+                      className="h-10 w-full rounded-[2px] border border-[#f0ede6]/16 bg-[#121316] px-3 text-sm text-[#f0ede6] focus:border-[#ff4d00] focus:outline-none"
+                    >
+                      {PRESETS.map((preset) => (
+                        <option key={preset.label} value={preset.value}>
+                          {preset.label}
+                        </option>
+                      ))}
+                    </select>
+                    <FieldHint>
+                      Seçilirse proje detay sayfasına canlı istemci simülatörü
+                      eklenir.
+                    </FieldHint>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 border-t border-[#f0ede6]/10 pt-4">
+                  <label
+                    htmlFor="proj-graph"
+                    className="font-mono text-[10px] text-[#8a8984] uppercase"
+                  >
+                    Mimari Diyagram JSON (React Flow)
+                  </label>
+                  <Textarea
+                    id="proj-graph"
+                    rows={6}
+                    value={form.architectureGraph}
+                    onChange={(e) =>
+                      setForm({ ...form, architectureGraph: e.target.value })
+                    }
+                    placeholder='{"nodes": [], "edges": []}'
+                    className="font-mono text-xs"
+                  />
+                  {jsonValidationHint ? (
+                    <p
+                      className={cn(
+                        'font-mono text-[11px]',
+                        jsonValidationHint.ok
+                          ? 'text-[#86efac]'
+                          : 'text-[#ff4d00]'
+                      )}
+                    >
+                      {jsonValidationHint.text}
+                    </p>
+                  ) : (
+                    <FieldHint>
+                      İnteraktif sistem topolojisi şeması (maks. 25 düğüm, 50
+                      bağlantı, 32 KB). Boş bırakılabilir.
+                    </FieldHint>
                   )}
-                >
-                  {graphStatus.msg}
-                </span>
-              </span>
-              <Textarea
-                rows={5}
-                spellCheck={false}
-                value={editing.architectureGraph}
-                onChange={(e) =>
-                  setEditing({ ...editing, architectureGraph: e.target.value })
-                }
-                className="font-mono text-xs"
-                placeholder='{"nodes": [], "edges": []}'
-              />
-            </label>
+                </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#f0ede6]/12 pt-4">
-              <div className="flex flex-wrap gap-5 font-mono text-xs text-[#f0ede6]">
-                <label className="inline-flex cursor-pointer items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={editing.published}
+                <div className="space-y-4 border-t border-[#f0ede6]/10 pt-4">
+                  <p className="font-mono text-[10px] tracking-[0.14em] text-[#ff4d00] uppercase">
+                    İngilizce (EN) Çeviri Alanları
+                  </p>
+                  <FieldHint>
+                    Boş bırakılan İngilizce alanlar kayıt sırasında Türkçe
+                    içerikten otomatik olarak doldurulur.
+                  </FieldHint>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Input
+                      aria-label="İngilizce proje başlığı"
+                      value={form.titleEn}
+                      onChange={(e) =>
+                        setForm({ ...form, titleEn: e.target.value })
+                      }
+                      placeholder="English title (optional)"
+                    />
+                    <Input
+                      aria-label="İngilizce kısa slogan"
+                      value={form.taglineEn}
+                      onChange={(e) =>
+                        setForm({ ...form, taglineEn: e.target.value })
+                      }
+                      placeholder="English tagline (optional)"
+                    />
+                  </div>
+                  <Textarea
+                    aria-label="İngilizce özet açıklama"
+                    rows={3}
+                    value={form.summaryEn}
                     onChange={(e) =>
-                      setEditing({ ...editing, published: e.target.checked })
+                      setForm({ ...form, summaryEn: e.target.value })
                     }
-                    className="accent-[#ff4d00]"
+                    placeholder="English summary (optional)"
                   />
-                  <span>Yayında</span>
-                </label>
-                <label className="inline-flex cursor-pointer items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={editing.featured}
+                  <Textarea
+                    aria-label="İngilizce öne çıkan maddeler"
+                    rows={3}
+                    value={form.highlightsEn}
                     onChange={(e) =>
-                      setEditing({ ...editing, featured: e.target.checked })
+                      setForm({ ...form, highlightsEn: e.target.value })
                     }
-                    className="accent-[#ff4d00]"
+                    placeholder="One English highlight per line (optional)"
                   />
-                  <span>Öne Çıkan</span>
-                </label>
+                  <div className="space-y-1.5">
+                    <p className="font-mono text-[10px] text-[#8a8984] uppercase">
+                      İngilizce Mimari Notlar
+                    </p>
+                    <RichTextEditor
+                      value={form.architectureEn}
+                      onChange={(md) =>
+                        setForm({ ...form, architectureEn: md })
+                      }
+                      ariaLabel="İngilizce proje mimari notları"
+                      placeholder="Optional English architecture markdown..."
+                    />
+                  </div>
+                </div>
               </div>
+            </details>
 
-              <Button type="submit" variant="primary" disabled={pending}>
-                {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                <span>{pending ? 'Kaydediliyor...' : 'Projeyi Kaydet'}</span>
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#f0ede6]/12 pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setForm(null)}
+              >
+                İptal
+              </Button>
+              <Button type="submit" variant="primary" disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                <span>Kaydet ve Sitede Güncelle</span>
               </Button>
             </div>
           </form>
         </HardwareModule>
       ) : null}
 
-      <div className="overflow-x-auto rounded-[2px] border border-[#f0ede6]/12 bg-[#0e1013]">
-        <table className="w-full min-w-[680px] border-collapse text-left">
-          <thead>
-            <tr className="border-b border-[#f0ede6]/12 font-mono text-[10px] tracking-[0.14em] text-[#8a8984] uppercase">
-              <th className="p-3">Proje</th>
-              <th className="p-3">Kategori</th>
-              <th className="p-3">Durum</th>
-              <th className="p-3 text-right">İşlemler</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#f0ede6]/8">
-            {rows.map((row) => (
-              <tr key={row.id} className="hover:bg-[#121316]">
-                <td className="p-3">
-                  <p className="font-display text-sm font-medium text-[#f0ede6]">
-                    {row.titleTr}
-                  </p>
-                  <p className="font-mono text-[10px] text-[#8a8984]">
-                    {`${row.slug} · ${row.year}`}
-                  </p>
-                </td>
-                <td className="p-3">
-                  <Badge variant="outline">{row.category}</Badge>
-                </td>
-                <td className="p-3">
-                  <div className="flex flex-wrap gap-1.5">
+      {rows.length === 0 ? (
+        <EmptyState
+          code="PROJECTS // 0"
+          icon={Code2}
+          title="Henüz proje eklenmemiş"
+          description="İlk projenizi ekleyerek ana sayfa vitrininde ve /projeler dizininde yayınlayabilirsiniz."
+          actionLabel="İlk Projeyi Ekle"
+          onAction={openNewForm}
+        />
+      ) : (
+        <div className="divide-y divide-[#f0ede6]/12 border-y border-[#f0ede6]/12">
+          {rows.map((row) => {
+            const busy = busyId === row.id;
+            return (
+              <div
+                key={row.id}
+                className="flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[10px] text-[#ff4d00]">
+                      {`${String(row.sortOrder).padStart(2, '0')} //`}
+                    </span>
+                    <span className="font-display text-base font-medium text-[#f0ede6]">
+                      {row.titleTr}
+                    </span>
                     <Badge variant={row.published ? 'signal' : 'default'}>
-                      {row.published ? 'YAYINDA' : 'TASLAK'}
+                      {row.published ? 'Yayında' : 'Taslak'}
                     </Badge>
-                    {row.featured ? <Badge variant="bone">ÖNE ÇIKAN</Badge> : null}
+                    {row.featured ? <Badge variant="bone">Öne Çıkan</Badge> : null}
                   </div>
-                </td>
-                <td className="p-3 text-right">
-                  <div className="inline-flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void handleToggle(row.id, 'published', !row.published)
-                      }
-                      aria-label={row.published ? 'Taslağa al' : 'Yayınla'}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-[2px] border border-[#f0ede6]/16 text-[#8a8984] hover:border-[#ff4d00] hover:text-[#ff4d00]"
-                    >
-                      {row.published ? (
-                        <Eye className="h-3.5 w-3.5" />
-                      ) : (
-                        <EyeOff className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void handleToggle(row.id, 'featured', !row.featured)
-                      }
-                      aria-label={row.featured ? 'Öne çıkarmayı kaldır' : 'Öne çıkar'}
-                      className={cn(
-                        'inline-flex h-7 w-7 items-center justify-center rounded-[2px] border border-[#f0ede6]/16 hover:border-[#ff4d00]',
-                        row.featured ? 'text-[#ff4d00]' : 'text-[#8a8984]'
-                      )}
-                    >
-                      <Star className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditing(toFormState(row));
-                        setLangTab('tr');
-                        setFeedback(null);
-                      }}
-                      aria-label={`${row.titleTr} düzenle`}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-[2px] border border-[#f0ede6]/16 text-[#f0ede6] hover:border-[#ff4d00] hover:text-[#ff4d00]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    {confirmDeleteId === row.id ? (
-                      <Button
-                        type="button"
-                        variant="danger"
-                        size="sm"
-                        onClick={() => void handleDelete(row.id)}
-                      >
-                        Onayla
-                      </Button>
+                  <p className="truncate font-mono text-[11px] text-[#8a8984]">
+                    {`${row.category} · ${row.year} · /projeler/${row.slug}`}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openEditForm(row)}
+                  >
+                    <Pencil className="h-3 w-3" />
+                    <span>Düzenle</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() =>
+                      void handleToggle(row.id, 'published', !row.published)
+                    }
+                  >
+                    {row.published ? (
+                      <>
+                        <EyeOff className="h-3 w-3" />
+                        <span>Taslağa Al</span>
+                      </>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(row.id)}
-                        aria-label={`${row.titleTr} sil`}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-[2px] border border-[#f0ede6]/16 text-[#8a8984] hover:border-[#ff4d00] hover:text-[#ff4d00]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <>
+                        <Eye className="h-3 w-3" />
+                        <span>Yayınla</span>
+                      </>
                     )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy}
+                    aria-label={
+                      row.featured
+                        ? `${row.titleTr} öne çıkarmayı kaldır`
+                        : `${row.titleTr} öne çıkar`
+                    }
+                    onClick={() =>
+                      void handleToggle(row.id, 'featured', !row.featured)
+                    }
+                  >
+                    <Star
+                      className={cn(
+                        'h-3.5 w-3.5',
+                        row.featured
+                          ? 'fill-[#ff4d00] text-[#ff4d00]'
+                          : 'text-[#8a8984]'
+                      )}
+                    />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => setDeleteTarget(row)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5 text-[#ff4d00]" />
+                    <span>Sil</span>
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <AdminConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Projeyi silmek istediğinize emin misiniz?"
+        description={
+          deleteTarget
+            ? `“${deleteTarget.titleTr}” kaydı veritabanından kalıcı olarak silinecek ve siteden kaldırılacak.`
+            : ''
+        }
+        confirmLabel="Kalıcı Sil"
+        cancelLabel="İptal"
+        pending={deleting}
+        onConfirm={handleConfirmDelete}
+      />
+
+      <AdminToast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

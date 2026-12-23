@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import { isValidLocale, localizeHref } from '@/lib/i18n';
+import { buildPageMetadata } from '@/lib/seo';
 import { SITE_CONFIG } from '@/lib/site-config';
 import type { Locale } from '@/types/content';
 
@@ -187,10 +188,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   if (!isValidLocale(locale)) return {};
-  return {
+  return buildPageMetadata({
+    locale,
+    path: '/gizlilik',
     title: LEGAL_CONTENT[locale].title,
     description: LEGAL_CONTENT[locale].subtitle,
-  };
+  });
 }
 
 export default async function PrivacyPage({

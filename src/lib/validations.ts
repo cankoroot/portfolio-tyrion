@@ -96,6 +96,7 @@ export const startChatSessionSchema = z.object({
   kvkkNoticeAck: z.literal(true, {
     error: 'KVKK notice acknowledgment is required.',
   }),
+  website: z.string().max(0, 'Invalid request.').optional().default(''),
   locale: z.enum(['tr', 'en']).optional().default('tr'),
 });
 
@@ -347,6 +348,42 @@ export const siteNowSchema = z.object({
   readingTitle: z.string().trim().min(2).max(200),
   readingAuthor: z.string().trim().min(2).max(140),
   readingUrl: optionalHttpsUrlSchema,
+  movieTitle: z
+    .string()
+    .trim()
+    .max(160)
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Invalid characters in movie title.',
+    })
+    .optional()
+    .default(''),
+  movieDirectorYear: z
+    .string()
+    .trim()
+    .max(140)
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Invalid characters in movie details.',
+    })
+    .optional()
+    .default(''),
+  languageName: z
+    .string()
+    .trim()
+    .max(100)
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Invalid characters in language name.',
+    })
+    .optional()
+    .default(''),
+  languageNote: z
+    .string()
+    .trim()
+    .max(240)
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Invalid characters in language note.',
+    })
+    .optional()
+    .default(''),
   learningTech: z.string().trim().min(2).max(140),
   learningNoteTr: z.string().trim().min(4).max(400),
   learningNoteEn: z.string().trim().max(400).optional().default(''),
