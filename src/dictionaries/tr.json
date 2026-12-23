@@ -1,7 +1,7 @@
 {
   "meta": {
-    "siteTitle": "Burak \"cankoroot\" Yaldız — Yazılım Mühendisi",
-    "siteDescription": "Sistem mimarisi, full-stack web ve mobil geliştirme üzerine çalışmalar, teknik yazılar ve gelişim günlüğü.",
+    "siteTitle": "Burak \"cankoroot\" Yaldız — Full Stack Developer & Mobile Developer",
+    "siteDescription": "Adana / Sakarya merkezli Full Stack Developer & Mobile Developer (Sakarya Uygulamalı Bilimler Üniversitesi). Web, sistem mimarisi ve mobil projeler, teknik yazılar ve gelişim günlüğü.",
     "localeLabel": "TR"
   },
   "nav": {
@@ -20,10 +20,10 @@
     "cv": "CV"
   },
   "hero": {
-    "eyebrow": "CARBON // 01 — İSTANBUL, TR",
+    "eyebrow": "CARBON // 01 — ADANA / SAKARYA, TR",
     "titleLine1": "Sert mimari,",
     "titleLine2": "sıfır gürültü.",
-    "subtitle": "Web, sistem mimarisi ve mobilde hesaplanabilir mühendislik. Gösterişsiz yüzeyler, deterministik veri yolları ve gerçek zamanlı WebGL sistemleri.",
+    "subtitle": "Full-stack web ve mobilde hesaplanabilir mühendislik. Gösterişsiz arayüzler, deterministik veri yolları ve hızlı prototipten üretime ürünler.",
     "primaryCta": "Projeleri aç",
     "secondaryCta": "İletişim kanalı",
     "availabilityLabel": "Durum",
@@ -34,7 +34,7 @@
     "title": "Mühendislik yaklaşımı ve deneyim",
     "lead": "Bir yazılım ürününün değeri, lansman günündeki görünümünden çok altı ay sonra ne kadar rahat değiştirilebildiğiyle ölçülür.",
     "paragraphs": [
-      "Ağırlıklı olarak TypeScript, Next.js, PostgreSQL, Node.js ve Flutter ekosistemlerinde çalışıyorum. Şema tasarımından önbellek stratejisine, arayüz mikro-etkileşimlerinden CI/CD boru hatlarına kadar ürünün uçtan uca sorumluluğunu almayı tercih ediyorum.",
+      "Sakarya Uygulamalı Bilimler Üniversitesi Ön-Yüz Yazılım Geliştirme (Ön Lisans, beklenen mezuniyet: Haziran 2027) öğrencisiyim. TypeScript, React / Next.js, Flutter / Dart, Python, PostgreSQL ve RESTful API’ler ile çevik (Agile) süreçlerde MVP’den üretime uçtan uca ürünler geliştiriyorum.",
       "Her yeni bağımlılığı uzun vadeli bir bakım maliyeti olarak görüyorum. Standart kütüphanelerle ve temiz veri sözleşmeleriyle çözülebilen problemleri gereksiz soyutlamalara boğmadan, yalın ve okunabilir tutuyorum."
     ],
     "principlesTitle": "Çalışma ilkeleri",
@@ -58,65 +58,68 @@
     "stackTitle": "Teknik yığın",
     "stackGroups": [
       {
-        "label": "Web & Arayüz",
+        "label": "Web & Frontend",
         "items": [
+          "HTML5 & CSS3",
+          "JavaScript (ES6+)",
           "TypeScript",
-          "Next.js",
-          "React",
-          "Tailwind CSS",
-          "Three.js / R3F"
+          "React.js / React 19",
+          "Next.js (App Router)",
+          "Tailwind CSS / Bootstrap",
+          "Responsive Tasarım",
+          "Three.js / R3F / GLSL"
         ]
       },
       {
-        "label": "Arka Uç & Veri",
+        "label": "Backend & Veri",
         "items": [
-          "PostgreSQL",
-          "Prisma",
           "Node.js",
-          "Redis",
-          "REST / SSE"
+          "Python",
+          "PostgreSQL & RLS",
+          "Prisma ORM",
+          "RESTful API Entegrasyonu",
+          "Redis / SSE"
         ]
       },
       {
         "label": "Mobil",
         "items": [
-          "Flutter",
-          "Dart",
+          "Flutter / Dart",
           "React Native",
-          "Offline Sync",
-          "SQLite"
+          "Offline-First SQLite",
+          "Delta Sync"
         ]
       },
       {
-        "label": "Altyapı & Araçlar",
+        "label": "Süreç & Altyapı",
         "items": [
-          "Docker",
-          "Linux",
-          "GitHub Actions",
-          "OpenTelemetry",
-          "Vercel"
+          "Git & GitHub",
+          "Agile (Scrum & Sprint)",
+          "Docker & Linux",
+          "Supabase / Vercel",
+          "CI/CD & OpenTelemetry"
         ]
       }
     ],
     "experienceTitle": "Seçilmiş deneyim",
     "timeline": [
       {
-        "period": "2024 — Günümüz",
-        "role": "Bağımsız Yazılım Mühendisi & Mimar",
-        "org": "cankoroot Studio",
-        "note": "B2B SaaS panelleri, yüksek hacimli PostgreSQL veri modelleri ve çapraz platform mobil uygulamalar."
+        "period": "Temmuz 2026 – Ağustos 2026",
+        "role": "Yazılım Stajyeri (Yaz Stajı)",
+        "org": "Reopiya",
+        "note": "\"ERP-Lite\" projesinin tüm frontend mimarisinin sıfırdan, bağımsız olarak tasarlanıp 4 haftalık Sprint içinde teslim edilmesi."
       },
       {
-        "period": "2022 — 2024",
-        "role": "Kıdemli Full-Stack Mühendis",
-        "org": "Kuzey Dijital Sistemler",
-        "note": "Çok kiracılı gözlemlenebilirlik platformunun Next.js göçü ve sorgu gecikmelerinde %60 iyileşme."
+        "period": "Haziran 2026 – Temmuz 2026",
+        "role": "Yazılım Stajyeri",
+        "org": "Software Persona",
+        "note": "4 farklı MVP projesinin ön yüz geliştirmesinde aktif görev ve hızlı prototipleme deneyimi."
       },
       {
-        "period": "2020 — 2022",
-        "role": "Yazılım Geliştirici (Mobil & API)",
-        "org": "Vela Teknoloji",
-        "note": "Çevrimdışı öncelikli saha operasyon uygulamasının Flutter ile sıfırdan geliştirilmesi ve eşitleme protokolü."
+        "period": "Ekim 2025",
+        "role": "Vice Captain (Takım 316+1)",
+        "org": "NASA Space Apps Hackathon",
+        "note": "Yerel etkinlikte takım koordinasyonu, fikir üretimi ve zaman baskısı altında kriz yönetimi."
       }
     ]
   },
@@ -390,7 +393,7 @@
     "navigationTitle": "Dizin",
     "socialTitle": "Bağlantılar",
     "legalLink": "KVKK & Gizlilik",
-    "statusText": "İstanbul · UTC+3"
+    "statusText": "Adana / Sakarya · UTC+3"
   },
   "notFound": {
     "code": "404",
@@ -498,12 +501,13 @@
   "cv": {
     "eyebrow": "ÖZGEÇMİŞ // AÇIK SÜRÜM",
     "title": "Burak \"cankoroot\" Yaldız",
-    "subtitle": "Yazılım Mühendisi — Sistem Mimarisi, Full-Stack Web & Mobil",
+    "subtitle": "Full Stack Developer & Mobile Developer",
     "printButton": "PDF / Yazdır",
     "summaryTitle": "Özet",
     "experienceTitle": "Deneyim & Üretim Sistemleri",
     "skillsTitle": "Teknik Yetkinlikler",
-    "educationTitle": "Eğitim & Sertifikalar",
+    "educationTitle": "Eğitim",
+    "languagesTitle": "Yabancı Dil",
     "contactTitle": "Açık İletişim",
     "publicNote": "Bu sayfa yalnızca kamuya açık mesleki bilgileri içerir (kişisel kimlik, adres veya telefon numarası barındırmaz)."
   },
@@ -511,7 +515,7 @@
     "coding": "Kodluyor",
     "available": "Müsait",
     "afk": "AFK",
-    "istanbul": "İstanbul"
+    "istanbul": "Adana / Sakarya"
   },
   "errors": {
     "notFoundEyebrow": "ERR // 0x404",

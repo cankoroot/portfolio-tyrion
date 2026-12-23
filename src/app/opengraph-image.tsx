@@ -91,7 +91,7 @@ export default async function OpenGraphImage() {
               lineHeight: 1.4,
             }}
           >
-            Systems Architecture · Full-Stack Web · Mobile · Real-Time WebGL
+            Full Stack Developer & Mobile Developer · Web · Mobile · Systems
           </div>
         </div>
 
@@ -107,7 +107,9 @@ export default async function OpenGraphImage() {
           }}
         >
           <span>{SITE_CONFIG.handle}.dev</span>
-          <span style={{ color: '#ff4d00' }}>41.0082° N / 28.9784° E</span>
+          <span style={{ color: '#ff4d00' }}>
+            37.00° N 35.32° E · 40.76° N 30.38° E
+          </span>
         </div>
       </div>
     ),

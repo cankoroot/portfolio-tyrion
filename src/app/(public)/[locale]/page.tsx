@@ -89,7 +89,7 @@ export default async function HomePage({
         locale === 'tr'
           ? 'Next.js App Router, React 19 ve uçtan uca tip güvenli veri sözleşmeleriyle hızlı, net arayüzler.'
           : 'Fast, stripped-back web products engineered with Next.js App Router, React 19, and strict typed contracts.',
-      stack: 'TypeScript / Next.js / Tailwind v4',
+      stack: 'React / Next.js / TypeScript',
     },
     {
       index: '02',
@@ -99,7 +99,7 @@ export default async function HomePage({
         locale === 'tr'
           ? 'PostgreSQL şema disiplini, RLS izolasyonu, broker gerektirmeyen kuyruklar ve ölçülebilir SLO hedefleri.'
           : 'Relational schema discipline, PostgreSQL RLS isolation, brokerless queues, and measurable SLO targets.',
-      stack: 'PostgreSQL / Prisma 7 / Node.js',
+      stack: 'Python / PostgreSQL / REST',
     },
     {
       index: '03',
@@ -109,7 +109,7 @@ export default async function HomePage({
         locale === 'tr'
           ? 'Flutter ve React Native üzerinde çevrimdışı öncelikli SQLite motoru ve çakışma kontrollü delta eşitleme.'
           : 'Offline-first SQLite storage and deterministic delta sync across Flutter and React Native.',
-      stack: 'Flutter / React Native / SQLite',
+      stack: 'Flutter / Dart / React Native',
     },
   ];
 
@@ -138,8 +138,12 @@ export default async function HomePage({
         sameAs,
         address: {
           '@type': 'PostalAddress',
-          addressLocality: 'İstanbul',
+          addressLocality: 'Adana / Sakarya',
           addressCountry: 'TR',
+        },
+        affiliation: {
+          '@type': 'CollegeOrUniversity',
+          name: 'Sakarya Uygulamalı Bilimler Üniversitesi',
         },
       },
     ],
@@ -159,13 +163,15 @@ export default async function HomePage({
             <span className="h-1.5 w-1.5 bg-[#ff4d00]" />
             <span>{dict.hero.eyebrow}</span>
           </span>
-          <span className="hidden sm:inline">41.0082° N / 28.9784° E</span>
+          <span className="hidden sm:inline">
+            37.00° N 35.32° E · 40.76° N 30.38° E
+          </span>
         </div>
 
         <div className="mx-auto my-auto w-full max-w-7xl py-10">
           <div className="max-w-4xl">
             <p className="mb-5 font-mono text-[11px] tracking-[0.18em] text-[#ff4d00] uppercase">
-              {`BURAK "${SITE_CONFIG.handle.toUpperCase()}" YALDIZ // ISTANBUL, TR`}
+              {`BURAK "${SITE_CONFIG.handle.toUpperCase()}" YALDIZ // ADANA / SAKARYA, TR`}
             </p>
             <KineticHeading
               as="h1"

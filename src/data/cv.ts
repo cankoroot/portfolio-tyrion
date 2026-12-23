@@ -7,6 +7,7 @@ export interface CvExperienceItem {
   org: string;
   summary: string;
   highlights: string[];
+  tags?: string[];
 }
 
 export interface CvSkillGroup {
@@ -21,6 +22,11 @@ export interface CvEducationItem {
   note: string;
 }
 
+export interface CvLanguageItem {
+  name: string;
+  level: string;
+}
+
 export interface CvDocument {
   summary: string;
   location: string;
@@ -30,162 +36,225 @@ export interface CvDocument {
   experience: CvExperienceItem[];
   skills: CvSkillGroup[];
   education: CvEducationItem[];
+  languages: CvLanguageItem[];
 }
 
 export const CV_DATA: Record<Locale, CvDocument> = {
   tr: {
     summary:
-      'İstanbul merkezli bağımsız yazılım mühendisi. Yüksek güvenilirlikli PostgreSQL veri modelleri, TypeScript / Next.js web sistemleri, çevrimdışı öncelikli Flutter / React Native mobil uygulamalar ve performans odaklı gerçek zamanlı WebGL arayüzleri geliştiriyorum.',
+      'Adana / Sakarya’da ikamet eden, Sakarya Uygulamalı Bilimler Üniversitesi Ön-Yüz Yazılım Geliştirme (Ön Lisans, beklenen mezuniyet: Haziran 2027) öğrencisi ve Full Stack Developer & Mobile Developer. React, Next.js, TypeScript, Flutter/Dart, Python, PostgreSQL/Prisma ve RESTful API’ler ile çevik süreçlerde kullanıcı odaklı ürünler geliştiriyorum.',
     location: SITE_CONFIG.location,
     email: SITE_CONFIG.email,
     github: SITE_CONFIG.social.github,
     linkedin: SITE_CONFIG.social.linkedin,
     experience: [
       {
-        period: '2024 — Günümüz',
-        role: 'Bağımsız Yazılım Mühendisi & Sistem Mimarı',
-        org: 'cankoroot Studio',
+        period: 'Temmuz 2026 – Ağustos 2026',
+        role: 'Yazılım Stajyeri (Yaz Stajı)',
+        org: 'Reopiya',
         summary:
-          'B2B veri panelleri, olay tabanlı arka uç servisleri ve çapraz platform mobil ürünlerin uçtan uca tasarımı ve üretimi.',
+          'Şirket bünyesindeki "ERP-Lite" projesinin tüm ön yüz mimarisinin sıfırdan, tek başına üstlenilmesi ve teslimi.',
         highlights: [
-          'SentinelMQ: PostgreSQL SKIP LOCKED tabanlı, HMAC imzalı webhook kuyruğu (%99.94 başarı oranı, 14 ms claim).',
-          'AetherSync: pgvector ve tsvector hibrit arama hattıyla tek veritabanında 290 ms p95 teknik doküman triyajı.',
-          'CARBON // 01: Kalıcı WebGL sahnesi, çerezsiz toplu analitik ve Supabase Auth destekli canlı iletişim konsolu.',
+          '"ERP-Lite" projesinin tüm frontend mimarisini bağımsız olarak tasarlayıp geliştirdim.',
+          '4 haftalık çevik Sprint döngüsünde termin süresine uygun şekilde eksiksiz teslim ettim.',
         ],
+        tags: ['Bağımsız Proje Yönetimi', 'ERP Arayüzü'],
       },
       {
-        period: '2022 — 2024',
-        role: 'Kıdemli Full-Stack Mühendis',
-        org: 'Kuzey Dijital Sistemler',
+        period: 'Haziran 2026 – Temmuz 2026',
+        role: 'Yazılım Stajyeri',
+        org: 'Software Persona',
         summary:
-          'Çok kiracılı gözlemlenebilirlik platformunun Next.js App Router göçü ve sorgu katmanı yeniden tasarımı.',
+          'Farklı konseptlerdeki 4 MVP projesinin ön yüz geliştirmesinde aktif görev ve hızlı prototipleme.',
         highlights: [
-          'Kaplayıcı bileşik indeksler ve 1 dakikalık özet tablolarıyla p95 okuma gecikmesinde %60 düşüş (18 ms).',
-          'Kayan pencere uyarı bastırma katmanıyla gereksiz SLO bildirimlerinde %61 azalma.',
-          'RLS politikaları ve katı şema doğrulama ile kiracılar arası sıfır veri sızıntısı.',
+          '4 farklı MVP (Minimum Viable Product) projesinin ön yüz geliştirme süreçlerinde aktif rol aldım.',
+          'Hızlı prototipleme ve kullanıcıya hazır ürün teslimi konularında uygulamalı deneyim kazandım.',
         ],
+        tags: ['Referans Mektuplu', 'Sertifikalı Geliştirici'],
       },
       {
-        period: '2020 — 2022',
-        role: 'Yazılım Geliştirici (Mobil & API)',
-        org: 'Vela Teknoloji',
+        period: 'Ekim 2025',
+        role: 'Vice Captain (Takım 316+1)',
+        org: 'NASA Space Apps Hackathon',
         summary:
-          'Saha operasyon ekipleri için çevrimdışı öncelikli mobil uygulama ve delta eşitleme protokolü.',
+          'Yerel etkinlikte (Local Event) takım koordinasyonu, fikir üretimi ve zaman baskısı altında kriz yönetimi.',
         highlights: [
-          'Flutter + yerel SQLite outbox kuyruğuyla 340+ aktif saha cihazında sıfır veri kaybı.',
-          'Alan bazlı sürüm kontrolü sayesinde çakışma oranını %0.2 altına indirme.',
-          'Paylaşılan OpenAPI sözleşmesiyle mobil ve web istemciler arasında deterministik entegrasyon.',
+          "Takım 316+1'in başkan yardımcısı olarak ekip operasyonlarını ve iş bölümünü koordine ettim.",
+          'Sıkı zaman baskısı altında problem çözme, fikir üretme ve kriz yönetimi süreçlerine liderlik ettim.',
         ],
+        tags: ['Liderlik & Takım Çalışması', 'Katılım Sertifikalı'],
       },
     ],
     skills: [
       {
-        label: 'Web & Arayüz',
-        items: ['TypeScript', 'Next.js (App Router)', 'React 19', 'Tailwind CSS', 'Three.js / R3F', 'GLSL'],
+        label: 'Web & Frontend',
+        items: [
+          'HTML5 & CSS3',
+          'JavaScript (ES6+)',
+          'TypeScript',
+          'React.js / React 19',
+          'Next.js (App Router)',
+          'Tailwind CSS / Bootstrap',
+          'Responsive Tasarım',
+          'Three.js / R3F / GLSL',
+        ],
       },
       {
-        label: 'Arka Uç & Veri',
-        items: ['PostgreSQL', 'Prisma ORM', 'Node.js', 'Redis', 'REST / SSE', 'RLS & Güvenlik'],
+        label: 'Backend & Veri',
+        items: [
+          'Node.js',
+          'Python',
+          'PostgreSQL & RLS',
+          'Prisma ORM',
+          'RESTful API Entegrasyonu',
+          'Redis / SSE',
+        ],
       },
       {
         label: 'Mobil',
-        items: ['Flutter', 'Dart', 'React Native', 'Offline-First Sync', 'SQLite'],
+        items: [
+          'Flutter / Dart',
+          'React Native',
+          'Offline-First SQLite',
+          'Delta Sync',
+        ],
       },
       {
-        label: 'Altyapı & Araçlar',
-        items: ['Docker', 'Linux', 'GitHub Actions', 'OpenTelemetry', 'Vercel / Supabase'],
+        label: 'Süreç & Altyapı',
+        items: [
+          'Git & GitHub',
+          'Agile (Scrum & Sprint)',
+          'Docker & Linux',
+          'Supabase / Vercel',
+          'CI/CD & OpenTelemetry',
+        ],
       },
     ],
     education: [
       {
-        period: 'Lisans',
-        title: 'Bilgisayar / Yazılım Mühendisliği',
-        institution: 'Doğrulanmış kurum bilgisi eklenecek (şablon)',
-        note: 'Dağıtık sistemler, veritabanı iç mekanikleri ve insan-bilgisayar etkileşimi odağı.',
+        period: 'Eylül 2025 – Haziran 2027',
+        title: 'Ön-Yüz Yazılım Geliştirme (Ön Lisans)',
+        institution: 'Sakarya Uygulamalı Bilimler Üniversitesi',
+        note: 'Beklenen Mezuniyet: Haziran 2027 — Modern web teknolojileri, kullanıcı odaklı arayüz mimarisi ve çevik yazılım süreçleri.',
+      },
+    ],
+    languages: [
+      {
+        name: 'Türkçe',
+        level: 'Ana Dil',
       },
       {
-        period: 'Sürekli Eğitim',
-        title: 'Sertifika & Teknik Yayınlar',
-        institution: 'cankoroot Engineering Archive',
-        note: 'Güncel resmi sertifika bağlantıları gerektiğinde bu alana eklenir.',
+        name: 'İngilizce',
+        level: 'B2 — Profesyonel Çalışma Yetkinliği',
       },
     ],
   },
   en: {
     summary:
-      'Independent software engineer based in Istanbul. I design and build reliable PostgreSQL data models, TypeScript / Next.js web platforms, offline-first Flutter / React Native mobile apps, and performance-conscious real-time WebGL interfaces.',
+      'Full Stack Developer & Mobile Developer based in Adana / Sakarya and studying Front-End Software Development (Associate Degree, expected graduation: June 2027) at Sakarya University of Applied Sciences. I build user-focused web and mobile products in agile workflows across React, Next.js, TypeScript, Flutter/Dart, Python, PostgreSQL/Prisma, and RESTful APIs.',
     location: SITE_CONFIG.location,
     email: SITE_CONFIG.email,
     github: SITE_CONFIG.social.github,
     linkedin: SITE_CONFIG.social.linkedin,
     experience: [
       {
-        period: '2024 — Present',
-        role: 'Independent Software Engineer & Systems Architect',
-        org: 'cankoroot Studio',
+        period: 'Jul 2026 – Aug 2026',
+        role: 'Software Intern (Summer Internship)',
+        org: 'Reopiya',
         summary:
-          'End-to-end delivery of B2B operational dashboards, event-driven backends, and cross-platform mobile software.',
+          'Owned and built the entire frontend architecture of the company\'s "ERP-Lite" product solo from scratch.',
         highlights: [
-          'SentinelMQ: PostgreSQL SKIP LOCKED HMAC-signed webhook queue (99.94% delivery rate, 14 ms claim).',
-          'AetherSync: Hybrid pgvector + tsvector retrieval pipeline serving grounded triage inside one database (290 ms p95).',
-          'CARBON // 01: Persistent WebGL stage, cookieless aggregate analytics, and Supabase Auth live chat console.',
+          'Independently designed and shipped the complete frontend architecture for "ERP-Lite".',
+          'Delivered on schedule within a 4-week Agile sprint cycle.',
         ],
+        tags: ['Independent Ownership', 'ERP Interface'],
       },
       {
-        period: '2022 — 2024',
-        role: 'Senior Full-Stack Engineer',
-        org: 'Kuzey Digital Systems',
+        period: 'Jun 2026 – Jul 2026',
+        role: 'Software Intern',
+        org: 'Software Persona',
         summary:
-          'Led the Next.js App Router migration and query-path redesign for a multi-tenant observability suite.',
+          'Contributed to frontend development across 4 distinct MVP products with rapid prototyping focus.',
         highlights: [
-          'Cut p95 dashboard read latency by 60% (18 ms) via covering composite indexes and 1-minute rollup tables.',
-          'Reduced noisy SLO alerts by 61% through Redis sliding-window deduplication.',
-          'Enforced tenant isolation with Row Level Security and strict runtime schema validation.',
+          'Actively built frontend interfaces across 4 different MVP (Minimum Viable Product) projects.',
+          'Gained hands-on experience taking diverse concepts from prototype to user-ready delivery.',
         ],
+        tags: ['Reference Letter', 'Certified Developer'],
       },
       {
-        period: '2020 — 2022',
-        role: 'Software Developer (Mobile & API)',
-        org: 'Vela Technology',
+        period: 'Oct 2025',
+        role: 'Vice Captain (Team 316+1)',
+        org: 'NASA Space Apps Hackathon',
         summary:
-          'Built an offline-first field operations app and deterministic delta-sync backend contract.',
+          'Coordinated team operations, ideation, and crisis management under tight hackathon deadlines at the Local Event.',
         highlights: [
-          'Achieved zero data loss across 340+ field units using Flutter and a local SQLite outbox queue.',
-          'Kept conflict rates below 0.2% via field-level revision reconciliation.',
-          'Unified mobile and web companion clients under a single OpenAPI specification.',
+          'Served as Vice Captain of Team 316+1, organizing collaboration and execution.',
+          'Led problem solving, ideation, and crisis response under strict time constraints.',
         ],
+        tags: ['Leadership & Teamwork', 'Participation Certificate'],
       },
     ],
     skills: [
       {
-        label: 'Web & UI',
-        items: ['TypeScript', 'Next.js (App Router)', 'React 19', 'Tailwind CSS', 'Three.js / R3F', 'GLSL'],
+        label: 'Web & Frontend',
+        items: [
+          'HTML5 & CSS3',
+          'JavaScript (ES6+)',
+          'TypeScript',
+          'React.js / React 19',
+          'Next.js (App Router)',
+          'Tailwind CSS / Bootstrap',
+          'Responsive Design',
+          'Three.js / R3F / GLSL',
+        ],
       },
       {
         label: 'Backend & Data',
-        items: ['PostgreSQL', 'Prisma ORM', 'Node.js', 'Redis', 'REST / SSE', 'RLS & Security'],
+        items: [
+          'Node.js',
+          'Python',
+          'PostgreSQL & RLS',
+          'Prisma ORM',
+          'RESTful API Integration',
+          'Redis / SSE',
+        ],
       },
       {
         label: 'Mobile',
-        items: ['Flutter', 'Dart', 'React Native', 'Offline-First Sync', 'SQLite'],
+        items: [
+          'Flutter / Dart',
+          'React Native',
+          'Offline-First SQLite',
+          'Delta Sync',
+        ],
       },
       {
-        label: 'Infra & Tooling',
-        items: ['Docker', 'Linux', 'GitHub Actions', 'OpenTelemetry', 'Vercel / Supabase'],
+        label: 'Workflow & Infra',
+        items: [
+          'Git & GitHub',
+          'Agile (Scrum & Sprint)',
+          'Docker & Linux',
+          'Supabase / Vercel',
+          'CI/CD & OpenTelemetry',
+        ],
       },
     ],
     education: [
       {
-        period: 'B.Sc.',
-        title: 'Computer / Software Engineering',
-        institution: 'Verified institution placeholder',
-        note: 'Focused on distributed systems, database internals, and human-computer interaction.',
+        period: 'Sep 2025 – Jun 2027',
+        title: 'Front-End Software Development (Associate Degree)',
+        institution: 'Sakarya University of Applied Sciences',
+        note: 'Expected Graduation: June 2027 — Modern web engineering, user-focused interface architecture, and agile product delivery.',
+      },
+    ],
+    languages: [
+      {
+        name: 'Turkish',
+        level: 'Native',
       },
       {
-        period: 'Continuous',
-        title: 'Certifications & Technical Writing',
-        institution: 'cankoroot Engineering Archive',
-        note: 'Official verification links can be appended to this public edition when published.',
+        name: 'English',
+        level: 'B2 — Professional Working Proficiency',
       },
     ],
   },

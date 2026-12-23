@@ -140,6 +140,18 @@ export default async function CvPage({
                     </li>
                   ))}
                 </ul>
+                {item.tags && item.tags.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5 pt-2">
+                    {item.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-[1px] border border-[#f0ede6]/16 bg-[#121316] px-2 py-0.5 font-mono text-[10px] tracking-[0.06em] text-[#8a8984]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             </div>
           ))}
@@ -222,6 +234,24 @@ export default async function CvPage({
                 <p className="mt-1 text-xs text-[#8a8984]">{edu.note}</p>
               </div>
             </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="cv-section mt-12 space-y-5">
+        <h2 className="font-mono text-xs tracking-[0.18em] text-[#ff4d00] uppercase">
+          {`06 // ${dict.languagesTitle}`}
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {cv.languages.map((lang) => (
+            <HardwareModule key={lang.name} tone="chassis" className="cv-block p-5">
+              <p className="font-display text-base font-semibold text-[#f0ede6]">
+                {lang.name}
+              </p>
+              <p className="mt-1 font-mono text-[11px] text-[#8a8984]">
+                {lang.level}
+              </p>
+            </HardwareModule>
           ))}
         </div>
       </section>

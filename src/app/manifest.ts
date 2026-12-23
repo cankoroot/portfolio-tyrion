@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Burak "cankoroot" Yaldız — Portfolio & Engineering Journal',
     short_name: 'cankoroot',
     description:
-      'Creative Developer, Full-Stack & Systems Architecture Portfolio, Technical Blog & Changelog',
+      'Full Stack Developer & Mobile Developer — Portfolio, Technical Blog & Changelog',
     start_url: '/tr',
     display: 'standalone',
     background_color: '#0a0b0c',

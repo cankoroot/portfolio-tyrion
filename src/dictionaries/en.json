@@ -1,7 +1,7 @@
 {
   "meta": {
-    "siteTitle": "Burak \"cankoroot\" Yaldız — Software Engineer",
-    "siteDescription": "Selected work, technical notes, and engineering changelog across systems architecture, full-stack web, and mobile.",
+    "siteTitle": "Burak \"cankoroot\" Yaldız — Full Stack Developer & Mobile Developer",
+    "siteDescription": "Full Stack Developer & Mobile Developer based in Adana / Sakarya (Sakarya University of Applied Sciences). Web, mobile, and systems work, technical writing, and engineering changelog.",
     "localeLabel": "EN"
   },
   "nav": {
@@ -20,10 +20,10 @@
     "cv": "CV"
   },
   "hero": {
-    "eyebrow": "CARBON // 01 — ISTANBUL, TR",
+    "eyebrow": "CARBON // 01 — ADANA / SAKARYA, TR",
     "titleLine1": "Hard geometry,",
     "titleLine2": "zero noise.",
-    "subtitle": "Measurable engineering across web, distributed backends, and mobile. Unvarnished surfaces, deterministic data paths, and real-time WebGL systems.",
+    "subtitle": "Measurable engineering across full-stack web and mobile. Unvarnished interfaces, deterministic data paths, and rapid prototypes built for production.",
     "primaryCta": "Open index",
     "secondaryCta": "Direct channel",
     "availabilityLabel": "Status",
@@ -34,7 +34,7 @@
     "title": "Engineering approach & background",
     "lead": "The quality of a software system is measured less by launch day than by how calmly it can be changed six months later.",
     "paragraphs": [
-      "I primarily work across TypeScript, Next.js, PostgreSQL, Node.js, and Flutter. I prefer owning features end to end — from relational schema constraints and caching strategy down to interface choreography and CI/CD.",
+      "I study Front-End Software Development (Associate Degree, expected graduation: June 2027) at Sakarya University of Applied Sciences. I ship end-to-end products across TypeScript, React / Next.js, Flutter / Dart, Python, PostgreSQL, and RESTful APIs in agile workflows from MVP to production.",
       "Every new dependency carries a long-term maintenance cost. When a problem can be solved cleanly with standard primitives and explicit contracts, I keep the abstraction shallow and readable."
     ],
     "principlesTitle": "Working principles",
@@ -58,65 +58,68 @@
     "stackTitle": "Technical stack",
     "stackGroups": [
       {
-        "label": "Web & UI",
+        "label": "Web & Frontend",
         "items": [
+          "HTML5 & CSS3",
+          "JavaScript (ES6+)",
           "TypeScript",
-          "Next.js",
-          "React",
-          "Tailwind CSS",
-          "Three.js / R3F"
+          "React.js / React 19",
+          "Next.js (App Router)",
+          "Tailwind CSS / Bootstrap",
+          "Responsive Design",
+          "Three.js / R3F / GLSL"
         ]
       },
       {
         "label": "Backend & Data",
         "items": [
-          "PostgreSQL",
-          "Prisma",
           "Node.js",
-          "Redis",
-          "REST / SSE"
+          "Python",
+          "PostgreSQL & RLS",
+          "Prisma ORM",
+          "RESTful API Integration",
+          "Redis / SSE"
         ]
       },
       {
         "label": "Mobile",
         "items": [
-          "Flutter",
-          "Dart",
+          "Flutter / Dart",
           "React Native",
-          "Offline Sync",
-          "SQLite"
+          "Offline-First SQLite",
+          "Delta Sync"
         ]
       },
       {
-        "label": "Infra & Tooling",
+        "label": "Workflow & Infra",
         "items": [
-          "Docker",
-          "Linux",
-          "GitHub Actions",
-          "OpenTelemetry",
-          "Vercel"
+          "Git & GitHub",
+          "Agile (Scrum & Sprint)",
+          "Docker & Linux",
+          "Supabase / Vercel",
+          "CI/CD & OpenTelemetry"
         ]
       }
     ],
     "experienceTitle": "Selected experience",
     "timeline": [
       {
-        "period": "2024 — Present",
-        "role": "Independent Software Engineer & Architect",
-        "org": "cankoroot Studio",
-        "note": "B2B SaaS dashboards, high-throughput PostgreSQL data models, and cross-platform mobile applications."
+        "period": "Jul 2026 – Aug 2026",
+        "role": "Software Intern (Summer Internship)",
+        "org": "Reopiya",
+        "note": "Owned and shipped the complete \"ERP-Lite\" frontend architecture solo on schedule within a 4-week Agile sprint cycle."
       },
       {
-        "period": "2022 — 2024",
-        "role": "Senior Full-Stack Engineer",
-        "org": "Kuzey Digital Systems",
-        "note": "Led the Next.js migration of a multi-tenant observability suite and reduced query latency by 60%."
+        "period": "Jun 2026 – Jul 2026",
+        "role": "Software Intern",
+        "org": "Software Persona",
+        "note": "Contributed to frontend development across 4 distinct MVP products with rapid prototyping and user-ready delivery."
       },
       {
-        "period": "2020 — 2022",
-        "role": "Software Developer (Mobile & API)",
-        "org": "Vela Technology",
-        "note": "Built an offline-first field operations app in Flutter along with a deterministic delta-sync protocol."
+        "period": "Oct 2025",
+        "role": "Vice Captain (Team 316+1)",
+        "org": "NASA Space Apps Hackathon",
+        "note": "Coordinated team operations, ideation, and crisis management under tight hackathon deadlines at the Local Event."
       }
     ]
   },
@@ -390,7 +393,7 @@
     "navigationTitle": "Index",
     "socialTitle": "Links",
     "legalLink": "Privacy & KVKK",
-    "statusText": "Istanbul · UTC+3"
+    "statusText": "Adana / Sakarya · UTC+3"
   },
   "notFound": {
     "code": "404",
@@ -498,12 +501,13 @@
   "cv": {
     "eyebrow": "CURRICULUM VITAE // PUBLIC EDITION",
     "title": "Burak \"cankoroot\" Yaldız",
-    "subtitle": "Software Engineer — Systems Architecture, Full-Stack Web & Mobile",
+    "subtitle": "Full Stack Developer & Mobile Developer",
     "printButton": "PDF / Print",
     "summaryTitle": "Summary",
     "experienceTitle": "Experience & Production Systems",
     "skillsTitle": "Technical Capabilities",
-    "educationTitle": "Education & Certifications",
+    "educationTitle": "Education",
+    "languagesTitle": "Languages",
     "contactTitle": "Public Contact",
     "publicNote": "Public professional summary only (contains no personal ID, home address, or phone number)."
   },
@@ -511,7 +515,7 @@
     "coding": "Coding",
     "available": "Available",
     "afk": "AFK",
-    "istanbul": "Istanbul"
+    "istanbul": "Adana / Sakarya"
   },
   "errors": {
     "notFoundEyebrow": "ERR // 0x404",

@@ -59,8 +59,8 @@ export function ContactChannelTabs({
 
         <p className="font-mono text-[10px] tracking-[0.14em] text-[#8a8984] uppercase">
           {locale === 'tr'
-            ? 'SÜRTÜNMESİZ İLETİŞİM // İSTANBUL, TR'
-            : 'DIRECT LINE // ISTANBUL, TR'}
+            ? 'SÜRTÜNMESİZ İLETİŞİM // ADANA / SAKARYA, TR'
+            : 'DIRECT LINE // ADANA / SAKARYA, TR'}
         </p>
       </div>
 

@@ -74,7 +74,7 @@ const CHANGELOG_TYPES: Array<{ value: ChangelogType; label: string }> = [
 ];
 
 const STATUS_MODES: Array<{ value: SiteNowStatusMode; label: string }> = [
-  { value: 'auto', label: 'Otomatik (İstanbul saati)' },
+  { value: 'auto', label: 'Otomatik (Türkiye saati · GMT+3)' },
   { value: 'coding', label: 'Kodluyor' },
   { value: 'available', label: 'Müsait' },
   { value: 'afk', label: 'AFK' },
