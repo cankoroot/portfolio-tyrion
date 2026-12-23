@@ -22,7 +22,8 @@ export function getPrismaClient(): PrismaClient | null {
     return globalForPrisma.__cankorootPrisma;
   }
 
-  const connectionString = process.env.DATABASE_URL as string;
+const connectionString = (process.env.POSTGRES_PRISMA_URL ??
+  process.env.DATABASE_URL) as string;
   const pool =
     globalForPrisma.__cankorootPool ??
     new pg.Pool({
