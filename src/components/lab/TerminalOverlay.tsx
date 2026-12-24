@@ -8,6 +8,7 @@ import { getDictionary, localizeHref } from '@/lib/i18n';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { isSafeInternalPath } from '@/lib/utils';
 import type { Locale } from '@/types/content';
+import { dispatchMascotsControl } from '@/components/mascots/mascot-events';
 import { dispatchTogglePerfHud } from './PerfHud';
 
 export const OPEN_TERMINAL_EVENT = 'cankoroot:open-terminal';
@@ -42,6 +43,7 @@ const COMMANDS = [
   'chat',
   'perf',
   'vitals',
+  'mascots',
   'clear',
   'exit',
 ] as const;
@@ -174,6 +176,7 @@ export function TerminalOverlay({ locale }: { locale: Locale }) {
             '  cd <route>  — navigate (e.g. cd /projeler, cd /cv)',
             '  chat        — open direct human live chat',
             '  perf        — toggle client-side telemetry HUD (alias: vitals)',
+            '  mascots     — summon or toggle pixel mascots (mascots [on|off])',
             '  clear       — clear terminal output',
             '  exit        — close terminal',
           ].join('\n')
@@ -222,6 +225,20 @@ export function TerminalOverlay({ locale }: { locale: Locale }) {
       case 'vitals':
         dispatchTogglePerfHud();
         appendLog('out', 'PERF // telemetry HUD toggled.');
+        return;
+
+      case 'mascots':
+        if (arg === 'off') {
+          dispatchMascotsControl('off');
+          appendLog('out', 'BIT & BYTE muted for this session.');
+        } else if (arg === 'on') {
+          dispatchMascotsControl('on');
+          appendLog('out', 'BIT & BYTE enabled.');
+        } else {
+          dispatchMascotsControl('summon');
+          appendLog('out', '→ Summoning BIT & BYTE...');
+          setOpen(false);
+        }
         return;
 
       case 'clear':

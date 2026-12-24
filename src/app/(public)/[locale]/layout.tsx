@@ -11,6 +11,7 @@ import { ConsoleEasterEgg } from '@/components/lab/ConsoleEasterEgg';
 import { KeyboardShortcutsModal } from '@/components/lab/KeyboardShortcutsModal';
 import { PerfHud } from '@/components/lab/PerfHud';
 import { TerminalOverlay } from '@/components/lab/TerminalOverlay';
+import { MascotStageWrapper } from '@/components/mascots/MascotStageWrapper';
 import { BookmarksDrawer } from '@/components/layout/BookmarksDrawer';
 import { CommandPalette } from '@/components/layout/CommandPalette';
 import { Footer } from '@/components/layout/Footer';
@@ -90,6 +91,7 @@ export default async function LocaleLayout({
           <TerminalOverlay locale={locale} />
           <KeyboardShortcutsModal locale={locale} />
           <PerfHud locale={locale} />
+          <MascotStageWrapper locale={locale} />
           <div className="relative z-10 flex min-h-screen flex-col">
             <main id="main-content" className="flex-1">
               {children}
