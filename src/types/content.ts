@@ -20,7 +20,8 @@ export type PlaygroundPresetId =
   | 'shader'
   | 'slo'
   | 'rag'
-  | 'cli';
+  | 'cli'
+  | 'oracle';
 
 export interface ArchitectureNodeData {
   id: string;

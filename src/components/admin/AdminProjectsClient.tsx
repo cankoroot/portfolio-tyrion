@@ -83,6 +83,7 @@ const PRESETS: Array<{ value: PlaygroundPresetId | ''; label: string }> = [
   { value: 'rag', label: 'Hibrit RRF Arama' },
   { value: 'shader', label: 'GLSL Dalga' },
   { value: 'cli', label: 'CLI Dry-Run Diff' },
+  { value: 'oracle', label: 'AI Ön-Doğrulama & Kota' },
   { value: 'motion', label: 'Motion Spring' },
 ];
 
@@ -165,7 +166,8 @@ function rowToForm(row: AdminProjectRow): FormState {
     row.playgroundPreset === 'shader' ||
     row.playgroundPreset === 'slo' ||
     row.playgroundPreset === 'rag' ||
-    row.playgroundPreset === 'cli'
+    row.playgroundPreset === 'cli' ||
+    row.playgroundPreset === 'oracle'
       ? row.playgroundPreset
       : '';
 

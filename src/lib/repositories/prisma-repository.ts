@@ -45,6 +45,7 @@ const VALID_PRESETS = new Set<PlaygroundPresetId>([
   'slo',
   'rag',
   'cli',
+  'oracle',
 ]);
 
 function parsePlaygroundPreset(

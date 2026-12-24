@@ -296,7 +296,7 @@ const optionalCoverImageSchema = z
   .transform((val) => (val && val.length > 0 ? val : null));
 
 const optionalPlaygroundPresetSchema = z
-  .enum(['motion', 'queue', 'sync', 'shader', 'slo', 'rag', 'cli'])
+  .enum(['motion', 'queue', 'sync', 'shader', 'slo', 'rag', 'cli', 'oracle'])
   .optional()
   .nullable()
   .transform((val) => val ?? null);

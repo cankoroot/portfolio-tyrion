@@ -11,6 +11,65 @@ import type { Locale, PlaygroundPresetId } from '@/types/content';
 
 type RagQueryKey = 'econnreset' | 'rls' | 'oom';
 type CliTemplateKey = 'next-app' | 'node-service' | 'flutter-pkg';
+type OracleModuleKey = 'tarot' | 'coffee' | 'palm' | 'dream' | 'astrology';
+type OracleTierKey = 'free' | 'plus' | 'pro';
+
+const ORACLE_TIER_ORDER: Record<OracleTierKey, number> = {
+  free: 0,
+  plus: 1,
+  pro: 2,
+};
+
+const ORACLE_MODULES: Array<{
+  key: OracleModuleKey;
+  labelTr: string;
+  labelEn: string;
+}> = [
+  { key: 'tarot', labelTr: 'Tarot', labelEn: 'Tarot' },
+  { key: 'coffee', labelTr: 'Kahve', labelEn: 'Coffee' },
+  { key: 'palm', labelTr: 'El Falı', labelEn: 'Palm' },
+  { key: 'dream', labelTr: 'Rüya', labelEn: 'Dream' },
+  { key: 'astrology', labelTr: 'Astroloji', labelEn: 'Astrology' },
+];
+
+const ORACLE_TIERS: Array<{ key: OracleTierKey; label: string }> = [
+  { key: 'free', label: 'Gezgin' },
+  { key: 'plus', label: 'Mistik' },
+  { key: 'pro', label: 'Kahin' },
+];
+
+const ORACLE_PERSONAS: Array<{ key: OracleTierKey; label: string }> = [
+  { key: 'free', label: 'Free · 3' },
+  { key: 'plus', label: 'Plus · 2' },
+  { key: 'pro', label: 'Pro · Carl Jung' },
+];
+
+const ORACLE_QUOTAS: Record<
+  OracleTierKey,
+  Record<OracleModuleKey, { tr: string; en: string }>
+> = {
+  free: {
+    tarot: { tr: '2 / gün', en: '2 / day' },
+    coffee: { tr: '2 / gün', en: '2 / day' },
+    palm: { tr: '2 / hafta', en: '2 / wk' },
+    dream: { tr: '2 / hafta', en: '2 / wk' },
+    astrology: { tr: 'Haftalık', en: 'Weekly' },
+  },
+  plus: {
+    tarot: { tr: '10 / gün', en: '10 / day' },
+    coffee: { tr: '10 / gün', en: '10 / day' },
+    palm: { tr: '10 / hafta', en: '10 / wk' },
+    dream: { tr: '15 / hafta', en: '15 / wk' },
+    astrology: { tr: '1 Partner', en: '1 Partner' },
+  },
+  pro: {
+    tarot: { tr: 'Sınırsız', en: 'Unlimited' },
+    coffee: { tr: 'Sınırsız', en: 'Unlimited' },
+    palm: { tr: 'Sınırsız', en: 'Unlimited' },
+    dream: { tr: 'Sınırsız', en: 'Unlimited' },
+    astrology: { tr: '3 Partner', en: '3 Partners' },
+  },
+};
 
 interface RagDoc {
   id: string;
@@ -280,6 +339,7 @@ const VALID_PRESET_IDS = new Set<PlaygroundPresetId>([
   'slo',
   'rag',
   'cli',
+  'oracle',
 ]);
 
 function normalizePreset(
@@ -345,6 +405,13 @@ export function InteractivePlayground({
   const [strictTs, setStrictTs] = React.useState(true);
   const [ciWorkflow, setCiWorkflow] = React.useState(true);
   const [dryRunMode, setDryRunMode] = React.useState(true);
+
+  // Oracle state (Mistik Sunak)
+  const [oracleModule, setOracleModule] = React.useState<OracleModuleKey>('coffee');
+  const [oracleTier, setOracleTier] = React.useState<OracleTierKey>('plus');
+  const [oraclePersona, setOraclePersona] = React.useState<OracleTierKey>('plus');
+  const [oracleValidImage, setOracleValidImage] = React.useState(true);
+  const [oracleRedactPii, setOracleRedactPii] = React.useState(true);
 
   const springPath = React.useMemo(
     () => buildSpringCurvePath(stiffness, damping),
@@ -425,6 +492,66 @@ export function InteractivePlayground({
     const startupMs = 14 + (ciWorkflow ? 4 : 0) + (strictTs ? 2 : 0);
     return { diff, fileCount, startupMs };
   }, [cliTemplate, strictTs, ciWorkflow]);
+
+  const oracleStats = React.useMemo(() => {
+    const quotaLabel = ORACLE_QUOTAS[oracleTier][oracleModule][locale];
+    const personaAllowed =
+      ORACLE_TIER_ORDER[oracleTier] >= ORACLE_TIER_ORDER[oraclePersona];
+    const isVisionModule = oracleModule === 'coffee' || oracleModule === 'palm';
+    const isDreamModule = oracleModule === 'dream';
+    const visionBlocked = isVisionModule && !oracleValidImage;
+
+    const visionPiiLabel = isVisionModule
+      ? visionBlocked
+        ? 'BLOCKED · QUOTA REFUNDED'
+        : 'SUBJECT VALID'
+      : isDreamModule
+        ? oracleRedactPii
+          ? '2 PII MASKED'
+          : 'RAW FILTER OFF'
+        : 'TEXT / CHART OK';
+
+    const pipelineStatus = visionBlocked
+      ? 'BLOCKED'
+      : !personaAllowed
+        ? 'LOCKED'
+        : 'PASS';
+
+    const steps: Array<{ code: string; label: string; state: 'PASS' | 'BLOCKED' | 'LOCKED' | 'SKIP' }> = [
+      { code: '01', label: 'AUTH', state: 'PASS' },
+      {
+        code: '02',
+        label: 'QUOTA',
+        state: !personaAllowed ? 'LOCKED' : 'PASS',
+      },
+      {
+        code: '03',
+        label: 'GATE',
+        state: !personaAllowed ? 'SKIP' : visionBlocked ? 'BLOCKED' : 'PASS',
+      },
+      {
+        code: '04',
+        label: 'GEMINI',
+        state: pipelineStatus === 'PASS' ? 'PASS' : 'SKIP',
+      },
+      {
+        code: '05',
+        label: 'RLS SAVE',
+        state: pipelineStatus === 'PASS' ? 'PASS' : 'SKIP',
+      },
+    ];
+
+    return {
+      quotaLabel,
+      personaAllowed,
+      isVisionModule,
+      isDreamModule,
+      visionBlocked,
+      visionPiiLabel,
+      pipelineStatus,
+      steps,
+    };
+  }, [oracleModule, oracleTier, oraclePersona, oracleValidImage, oracleRedactPii, locale]);
 
   const configSummary = React.useMemo(() => {
     if (preset === 'motion') {
@@ -520,6 +647,25 @@ export function InteractivePlayground({
         2
       );
     }
+    if (preset === 'oracle') {
+      return JSON.stringify(
+        {
+          preset: 'mistik-sunak-oracle-gate',
+          simulated: true,
+          module: oracleModule,
+          tier: oracleTier,
+          personaTier: oraclePersona,
+          quota: oracleStats.quotaLabel,
+          antiTrollValidImage: oracleStats.isVisionModule
+            ? oracleValidImage
+            : 'n/a',
+          redactPiiEnabled: oracleStats.isDreamModule ? oracleRedactPii : 'n/a',
+          pipeline: oracleStats.pipelineStatus,
+        },
+        null,
+        2
+      );
+    }
     return JSON.stringify(
       {
         preset: 'glsl-wave',
@@ -561,6 +707,12 @@ export function InteractivePlayground({
     ciWorkflow,
     dryRunMode,
     cliStats,
+    oracleModule,
+    oracleTier,
+    oraclePersona,
+    oracleValidImage,
+    oracleRedactPii,
+    oracleStats,
     amplitude,
     frequency,
     rgbOffset,
@@ -596,6 +748,12 @@ export function InteractivePlayground({
       setStrictTs(true);
       setCiWorkflow(true);
       setDryRunMode(true);
+    } else if (preset === 'oracle') {
+      setOracleModule('coffee');
+      setOracleTier('plus');
+      setOraclePersona('plus');
+      setOracleValidImage(true);
+      setOracleRedactPii(true);
     } else {
       setAmplitude(68);
       setFrequency(4);
@@ -604,6 +762,7 @@ export function InteractivePlayground({
   };
 
   const presetTabs: PlaygroundPresetId[] = [
+    'oracle',
     'slo',
     'queue',
     'sync',
@@ -1083,6 +1242,113 @@ export function InteractivePlayground({
             </>
           ) : null}
 
+          {preset === 'oracle' ? (
+            <>
+              <div className="space-y-1.5">
+                <span className="block font-mono text-[11px] text-[#8a8984]">
+                  {locale === 'tr' ? 'MODÜL' : 'MODULE'}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {ORACLE_MODULES.map((mod) => (
+                    <button
+                      key={mod.key}
+                      type="button"
+                      aria-pressed={oracleModule === mod.key}
+                      onClick={() => setOracleModule(mod.key)}
+                      className={cn(
+                        'rounded-[2px] border px-2.5 py-1 font-mono text-[10px] transition-colors',
+                        oracleModule === mod.key
+                          ? 'border-[#ff4d00] bg-[#ff4d00] font-semibold text-[#0a0b0c]'
+                          : 'border-[#f0ede6]/16 bg-[#0a0b0c] text-[#8a8984] hover:text-[#f0ede6]'
+                      )}
+                    >
+                      {locale === 'tr' ? mod.labelTr : mod.labelEn}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="block font-mono text-[11px] text-[#8a8984]">
+                  {locale === 'tr' ? 'ÜYELİK PLANI' : 'MEMBERSHIP TIER'}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {ORACLE_TIERS.map((tier) => (
+                    <button
+                      key={tier.key}
+                      type="button"
+                      aria-pressed={oracleTier === tier.key}
+                      onClick={() => setOracleTier(tier.key)}
+                      className={cn(
+                        'rounded-[2px] border px-2.5 py-1 font-mono text-[10px] transition-colors',
+                        oracleTier === tier.key
+                          ? 'border-[#ff4d00] bg-[#ff4d00] font-semibold text-[#0a0b0c]'
+                          : 'border-[#f0ede6]/16 bg-[#0a0b0c] text-[#8a8984] hover:text-[#f0ede6]'
+                      )}
+                    >
+                      {tier.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="block font-mono text-[11px] text-[#8a8984]">
+                  {locale === 'tr' ? 'AI PERSONA KATMANI' : 'AI PERSONA TIER'}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {ORACLE_PERSONAS.map((persona) => (
+                    <button
+                      key={persona.key}
+                      type="button"
+                      aria-pressed={oraclePersona === persona.key}
+                      onClick={() => setOraclePersona(persona.key)}
+                      className={cn(
+                        'rounded-[2px] border px-2.5 py-1 font-mono text-[10px] transition-colors',
+                        oraclePersona === persona.key
+                          ? 'border-[#ff4d00] bg-[#ff4d00] font-semibold text-[#0a0b0c]'
+                          : 'border-[#f0ede6]/16 bg-[#0a0b0c] text-[#8a8984] hover:text-[#f0ede6]'
+                      )}
+                    >
+                      {persona.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  type="button"
+                  aria-pressed={!oracleValidImage}
+                  onClick={() => setOracleValidImage((v) => !v)}
+                  className={cn(
+                    'rounded-[2px] border px-3 py-1.5 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors',
+                    oracleValidImage
+                      ? 'border-[#f0ede6]/30 bg-[#181a1f] text-[#f0ede6]'
+                      : 'border-[#ff4d00] bg-[#ff4d00]/14 text-[#ff4d00]'
+                  )}
+                >
+                  {locale === 'tr'
+                    ? `Vision: ${oracleValidImage ? 'Geçerli Görsel' : 'Troll / Alakasız'}`
+                    : `Vision: ${oracleValidImage ? 'Valid Image' : 'Troll / Invalid'}`}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={oracleRedactPii}
+                  onClick={() => setOracleRedactPii((v) => !v)}
+                  className={cn(
+                    'rounded-[2px] border px-3 py-1.5 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors',
+                    oracleRedactPii
+                      ? 'border-[#ff4d00] bg-[#ff4d00]/12 text-[#ff4d00]'
+                      : 'border-[#f0ede6]/16 bg-[#0a0b0c] text-[#8a8984]'
+                  )}
+                >
+                  {`redactPII: ${oracleRedactPii ? 'ON' : 'OFF'}`}
+                </button>
+              </div>
+            </>
+          ) : null}
+
           <button
             type="button"
             onClick={resetActive}
@@ -1460,6 +1726,93 @@ export function InteractivePlayground({
                       <div key={entry.path} className={cn('flex gap-3', colorClass)}>
                         <span className="w-16 shrink-0">{symbol}</span>
                         <span className="truncate">{entry.path}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+            {preset === 'oracle' ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="border border-[#f0ede6]/10 bg-[#121316] p-3">
+                    <p className="font-mono text-[9px] text-[#8a8984] uppercase">
+                      QUOTA
+                    </p>
+                    <p className="mt-1 font-mono text-xs font-semibold text-[#f0ede6]">
+                      {oracleStats.quotaLabel}
+                    </p>
+                  </div>
+                  <div className="border border-[#f0ede6]/10 bg-[#121316] p-3">
+                    <p className="font-mono text-[9px] text-[#8a8984] uppercase">
+                      PERSONA GATE
+                    </p>
+                    <p
+                      className={cn(
+                        'mt-1 font-mono text-xs font-semibold',
+                        oracleStats.personaAllowed
+                          ? 'text-[#f0ede6]'
+                          : 'text-[#ff4d00]'
+                      )}
+                    >
+                      {oracleStats.personaAllowed ? 'PASS' : 'LOCKED'}
+                    </p>
+                  </div>
+                  <div className="border border-[#f0ede6]/10 bg-[#121316] p-3">
+                    <p className="font-mono text-[9px] text-[#8a8984] uppercase">
+                      VISION / PII
+                    </p>
+                    <p
+                      className={cn(
+                        'mt-1 font-mono text-[10px] font-semibold',
+                        oracleStats.visionBlocked ||
+                          (oracleStats.isDreamModule && !oracleRedactPii)
+                          ? 'text-[#ff4d00]'
+                          : 'text-[#f0ede6]'
+                      )}
+                    >
+                      {oracleStats.visionPiiLabel}
+                    </p>
+                  </div>
+                  <div className="border border-[#f0ede6]/10 bg-[#121316] p-3">
+                    <p className="font-mono text-[9px] text-[#8a8984] uppercase">
+                      PIPELINE
+                    </p>
+                    <p
+                      className={cn(
+                        'mt-1 font-mono text-xs font-semibold',
+                        oracleStats.pipelineStatus === 'PASS'
+                          ? 'text-[#f0ede6]'
+                          : 'text-[#ff4d00]'
+                      )}
+                    >
+                      {oracleStats.pipelineStatus}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {oracleStats.steps.map((step) => {
+                    const isAlert =
+                      step.state === 'BLOCKED' || step.state === 'LOCKED';
+                    const isPass = step.state === 'PASS';
+                    return (
+                      <div
+                        key={step.code}
+                        className={cn(
+                          'rounded-[2px] border px-2.5 py-2.5 font-mono',
+                          isAlert
+                            ? 'border-[#ff4d00] bg-[#ff4d00]/14 text-[#ff4d00]'
+                            : isPass
+                              ? 'border-[#f0ede6]/25 bg-[#121316] text-[#f0ede6]'
+                              : 'border-[#f0ede6]/10 bg-[#0d0e11] text-[#8a8984]/60'
+                        )}
+                      >
+                        <p className="text-[9px] opacity-80">{step.code}</p>
+                        <p className="mt-0.5 text-[10px] font-semibold">
+                          {step.label}
+                        </p>
+                        <p className="mt-1 text-[9px] uppercase">{step.state}</p>
                       </div>
                     );
                   })}

@@ -433,7 +433,8 @@
         "shader": "GLSL Dalga",
         "slo": "SLO & Telemetri",
         "rag": "Hibrit RRF Arama",
-        "cli": "CLI Dry-Run Diff"
+        "cli": "CLI Dry-Run Diff",
+        "oracle": "AI Ön-Doğrulama & Kota"
       },
       "presetTitles": {
         "motion": "Spring Fizik & Hareket Simülatörü",
@@ -442,7 +443,8 @@
         "shader": "GLSL Dalga & Kromatik Kayma Simülatörü",
         "slo": "SLO Hata Bütçesi & Alert Bastırma Simülatörü",
         "rag": "Hibrit pgvector + tsvector RRF Arama Simülatörü",
-        "cli": "Zod Manifesto & Dry-Run Diff Simülatörü"
+        "cli": "Zod Manifesto & Dry-Run Diff Simülatörü",
+        "oracle": "Multimodal Ön-Doğrulama, Kota & Persona Kapısı Simülatörü"
       },
       "presetSubtitles": {
         "motion": "Sertlik, sönümleme ve gecikme parametreleriyle fizik tabanlı yay eğrisini canlı test edin.",
@@ -451,7 +453,8 @@
         "shader": "Genlik, frekans ve RGB kayması ile dalga yüzeyinin kromatik tepkisini gerçek zamanlı ayarlayın.",
         "slo": "Hedef SLO, hata oranı, pencere bastırma ve rollup aralığıyla bütçe tüketimini ve p95 okumayı modelleyin.",
         "rag": "Vektör ağırlığı, RRF sabiti ve top-K sınırıyla anlamsal ve sözcüksel sıralama birleşimini karşılaştırın.",
-        "cli": "Şablon seçimi, katı TypeScript, CI iş akışı ve dry-run anahtarıyla dosya diff çıktısını önizleyin."
+        "cli": "Şablon seçimi, katı TypeScript, CI iş akışı ve dry-run anahtarıyla dosya diff çıktısını önizleyin.",
+        "oracle": "Modül, üyelik planı ve anti-troll / redactPII kapılarını değiştirerek yorum hattı akışını ve kota korumasını önizleyin."
       }
     },
     "terminal": {

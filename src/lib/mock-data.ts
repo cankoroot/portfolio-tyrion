@@ -67,6 +67,94 @@ export interface MockChangelogRecord {
 
 export const MOCK_PROJECTS: MockProjectRecord[] = [
   {
+    id: '0194b100-0007-7000-8000-000000000007',
+    slug: 'mistik-sunak',
+    titleTr: 'Mistik Sunak',
+    titleEn: 'Mistik Sunak',
+    taglineTr:
+      'Multimodal Gemini AI, görsel ön-doğrulama ve PostgreSQL RLS ile 5 modüllü kehanet & astroloji PWA platformu.',
+    taglineEn:
+      'Five-module AI symbolic reading & astrology PWA backed by multimodal Gemini verification and PostgreSQL RLS.',
+    summaryTr:
+      'Tarot, Kahve Falı, El Falı, Rüya Yorumu ve Astroloji & Doğum Haritası olmak üzere 5 modül ile 7 Carl Jung arketip esinli AI personayı tek PWA deneyiminde birleştiren web uygulaması. Kahve ve El Falı yüklemelerinde alakasız görsellerde kota düşmeyen anti-troll ön-doğrulama, rüya metinlerinde AI aktarımı öncesi redactPII maskeleme ve aboneliksiz 30 günlük Shopier webhook üyelik katmanları (Gezgin / Mistik / Kahin) sunar. Tüm yorumlar 18+ sembolik anlatı ve eğlence amaçlıdır; tıbbi, hukuki veya finansal tavsiye niteliği taşımaz.',
+    summaryEn:
+      'A five-module PWA uniting Tarot, Coffee Reading, Palm Reading, Dream Interpretation, and Astrology & Birth Charts with 7 Carl Jung archetype-inspired AI personas. Includes anti-troll multimodal image pre-verification that refunds quota on unrelated uploads, a redactPII privacy filter prior to LLM dispatch for dream entries, and non-recurring 30-day Shopier webhook tiers (Gezgin / Mistik / Kahin). All readings are strictly 18+ symbolic storytelling and entertainment — never medical, legal, or financial advice.',
+    architectureTr: `## Multimodal Doğrulama ve Gizlilik Hattı
+
+İstemciden gelen her istek önce JWT + \`HttpOnly\` refresh token ve abonelik/kota katmanından geçer. Kahve ve El Falı görselleri ana yorum üretimine gönderilmeden önce hafif bir Gemini multimodal ön-doğrulama kapısından geçerek alakasız/troll içeriklerde kullanıcının kotasını iade eder.
+
+\`\`\`ts
+if (!visionCheck.isValidSubject) {
+  await refundQuota(userId, module);
+  return { status: 'BLOCKED', refunded: true };
+}
+
+const safePrompt = redactPII(input.dreamText);
+const reading = await gemini.generate({ persona, prompt: safePrompt });
+\`\`\`
+
+### Kimlik, RLS ve Ödeme Eşleme
+
+- **Auth & Saklama:** \`PBKDF2/scrypt\` parola özeti, \`HttpOnly\` refresh token ve Supabase PostgreSQL Row Level Security (RLS) ile kullanıcı bazlı sıkı izolasyon.
+- **Ödeme:** Aboneliksiz 30 günlük **Shopier** webhook akışı; ham e-posta tutmak yerine \`HMAC-SHA256\` e-posta hash eşlemesi kullanılır.
+- **Dağıtım:** Çevrimdışı önbellekli PWA kabuğu ve Web Push bildirimleri.`,
+    architectureEn: `## Multimodal Verification & Privacy Pipeline
+
+Every client request passes through JWT + \`HttpOnly\` refresh token verification and tier-based quota checks first. Coffee and Palm uploads run through a lightweight Gemini multimodal pre-screen so unrelated/troll images are rejected without consuming user quota.
+
+\`\`\`ts
+if (!visionCheck.isValidSubject) {
+  await refundQuota(userId, module);
+  return { status: 'BLOCKED', refunded: true };
+}
+
+const safePrompt = redactPII(input.dreamText);
+const reading = await gemini.generate({ persona, prompt: safePrompt });
+\`\`\`
+
+### Auth, RLS & Payment Mapping
+
+- **Auth & Storage:** \`PBKDF2/scrypt\` password hashing, \`HttpOnly\` refresh tokens, and strict Supabase PostgreSQL Row Level Security (RLS) tenant isolation.
+- **Billing:** Non-recurring 30-day **Shopier** webhook fulfillment matched via \`HMAC-SHA256\` email hashing instead of raw email lookups.
+- **Delivery:** Installable PWA shell with Web Push notifications.`,
+    highlightsTr: [
+      'Kahve ve El Falı yüklemelerinde AI tabanlı anti-troll görsel ön-doğrulama; alakasız görsellerde kota düşülmez',
+      'Rüya metinlerinde AI aktarımı öncesi redactPII maskeleme, PostgreSQL RLS izolasyonu ve HttpOnly / scrypt kimlik doğrulama',
+      'Aboneliksiz 3 katmanlı üyelik (Gezgin / Mistik / Kahin), HMAC-SHA256 e-posta eşlemeli Shopier webhook ve PWA / Web Push',
+    ],
+    highlightsEn: [
+      'AI-powered anti-troll image pre-verification on Coffee and Palm uploads so unrelated images never consume quota',
+      'Pre-LLM redactPII masking on dream texts paired with PostgreSQL RLS isolation and HttpOnly / scrypt authentication',
+      'Non-recurring 3-tier membership (Gezgin / Mistik / Kahin), HMAC-SHA256 email-matched Shopier webhooks, and PWA / Web Push',
+    ],
+    category: 'FULLSTACK',
+    techStack: [
+      'React',
+      'TypeScript',
+      'Vite',
+      'Tailwind CSS',
+      'Framer Motion',
+      'Google Gemini AI',
+      'Supabase',
+      'PostgreSQL RLS',
+      'PWA',
+      'Shopier',
+    ],
+    coverImage: '/projects/mistik-sunak.jpg',
+    liveUrl: 'https://www.mistiksunak.com.tr',
+    githubUrl: null,
+    year: 2026,
+    status: 'Production',
+    metrics: [
+      { labelTr: 'Kehanet Modülü', labelEn: 'Reading Modules', value: '5' },
+      { labelTr: 'AI Persona', labelEn: 'AI Personas', value: '7' },
+      { labelTr: 'Arcana Kartı', labelEn: 'Arcana Cards', value: '78' },
+    ],
+    featured: true,
+    published: true,
+    sortOrder: 0,
+  },
+  {
     id: '0194b100-0001-7000-8000-000000000001',
     slug: 'kuzeypulse',
     titleTr: 'KuzeyPulse',

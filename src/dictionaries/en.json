@@ -433,7 +433,8 @@
         "shader": "GLSL Wave",
         "slo": "SLO & Telemetry",
         "rag": "Hybrid RRF Search",
-        "cli": "CLI Dry-Run Diff"
+        "cli": "CLI Dry-Run Diff",
+        "oracle": "AI Gate & Quota"
       },
       "presetTitles": {
         "motion": "Spring Physics & Motion Simulator",
@@ -442,7 +443,8 @@
         "shader": "GLSL Wave & Chromatic Split Simulator",
         "slo": "SLO Error Budget & Alert Dedup Simulator",
         "rag": "Hybrid pgvector + tsvector RRF Simulator",
-        "cli": "Zod Manifest & Dry-Run Diff Simulator"
+        "cli": "Zod Manifest & Dry-Run Diff Simulator",
+        "oracle": "Multimodal Pre-Screen, Quota & Persona Gate Simulator"
       },
       "presetSubtitles": {
         "motion": "Tune stiffness, damping, and delay to inspect real-time spring response curves.",
@@ -451,7 +453,8 @@
         "shader": "Adjust amplitude, frequency, and RGB split across a simulated wave interference field.",
         "slo": "Model error-budget burn, sliding-window deduplication, and rollup p95 read latency.",
         "rag": "Balance vector weight, RRF constant, and top-K cutoff across static incident runbooks.",
-        "cli": "Preview Zod-validated scaffold diff output across templates, strict TS, CI, and dry-run modes."
+        "cli": "Preview Zod-validated scaffold diff output across templates, strict TS, CI, and dry-run modes.",
+        "oracle": "Toggle reading module, membership tier, and anti-troll / redactPII gates to preview pipeline routing and quota protection."
       }
     },
     "terminal": {

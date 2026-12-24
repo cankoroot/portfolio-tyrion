@@ -349,6 +349,67 @@ export const ARCHITECTURE_GRAPHS: Record<string, ArchitectureGraphData> = {
       { id: 'mc-3', source: 'zod', target: 'ci' },
     ],
   },
+  'mistik-sunak': {
+    nodes: [
+      {
+        id: 'pwa',
+        code: '01',
+        label: 'REACT PWA',
+        protocol: 'React / Vite / SW',
+        roleTr: '5 kehanet modülü, 78 kartlık Tarot destesi ve Web Push bildirimlerini tek PWA kabuğunda sunar.',
+        roleEn: 'Serves 5 reading modules, a 78-card Tarot deck, and Web Push inside one installable PWA.',
+        metric: '5 modules',
+        position: { x: 0, y: 90 },
+      },
+      {
+        id: 'auth',
+        code: '02',
+        label: 'AUTH & QUOTA',
+        protocol: 'JWT / HttpOnly',
+        roleTr: 'PBKDF2/scrypt oturumu, refresh token rotasyonu ve Gezgin / Mistik / Kahin kotalarını doğrular.',
+        roleEn: 'Verifies PBKDF2/scrypt auth, HttpOnly refresh tokens, and Gezgin / Mistik / Kahin quotas.',
+        metric: '3 tiers',
+        position: { x: 220, y: 90 },
+      },
+      {
+        id: 'gate',
+        code: '03',
+        label: 'VISION & PII GATE',
+        protocol: 'Pre-check / redactPII',
+        roleTr: 'Alakasız görsellerde kotayı iade eden anti-troll taraması ve rüya metinlerinde redactPII maskelemesi yapar.',
+        roleEn: 'Runs anti-troll image pre-checks with quota refunds and strips PII from dream text via redactPII.',
+        metric: '0 wasted quota',
+        position: { x: 440, y: 0 },
+      },
+      {
+        id: 'gemini',
+        code: '04',
+        label: 'GEMINI AI ENGINE',
+        protocol: 'Gemini Multimodal',
+        roleTr: 'Carl Jung arketip esinli 7 AI persona ile 18+ sembolik anlatı yanıtları üretir.',
+        roleEn: 'Generates 18+ symbolic narrative readings across 7 Carl Jung archetype-inspired AI personas.',
+        metric: '7 personas',
+        position: { x: 440, y: 180 },
+      },
+      {
+        id: 'store',
+        code: '05',
+        label: 'SUPABASE & SHOPIER',
+        protocol: 'PostgreSQL RLS / HMAC',
+        roleTr: 'RLS korumalı okuma kayıtları ve HMAC-SHA256 e-posta eşlemeli 30 günlük Shopier webhook işleme.',
+        roleEn: 'RLS-isolated readings and 30-day Shopier webhook fulfillment via HMAC-SHA256 email hashing.',
+        metric: '18+ / 30d',
+        position: { x: 660, y: 90 },
+      },
+    ],
+    edges: [
+      { id: 'ms-1', source: 'pwa', target: 'auth', animated: true },
+      { id: 'ms-2', source: 'auth', target: 'gate', animated: true },
+      { id: 'ms-3', source: 'gate', target: 'gemini', animated: true },
+      { id: 'ms-4', source: 'auth', target: 'store' },
+      { id: 'ms-5', source: 'gemini', target: 'store', animated: true },
+    ],
+  },
 };
 
 interface LocalizedAdrSpec {
@@ -365,6 +426,32 @@ interface LocalizedAdrSpec {
 }
 
 const PROJECT_ADRS: Record<string, LocalizedAdrSpec[]> = {
+  'mistik-sunak': [
+    {
+      id: 'ms-adr-1',
+      code: 'ADR-001',
+      titleTr: 'Multimodal anti-troll ön-doğrulama ve kota koruma',
+      titleEn: 'Multimodal anti-troll pre-verification & quota protection',
+      contextTr: 'Kahve ve El Falı modüllerine alakasız veya şaka amaçlı görsel yüklenmesi hem API maliyetini şişiriyor hem de gerçek kullanıcı hakkını yakıyordu.',
+      contextEn: 'Unrelated or prank uploads in Coffee and Palm modules inflated API spend and unfairly burned user quota.',
+      decisionTr: 'Ağır yorum çağrısından önce düşük maliyetli bir Gemini görsel ön-doğrulama adımı çalıştırmak ve geçersiz konularda kotayı otomatik iade etmek.',
+      decisionEn: 'Run a lightweight Gemini multimodal pre-screen before full generation and refund quota automatically on invalid subjects.',
+      tradeoffTr: 'Geçerli yüklemelere küçük bir ek gecikme eklendi; ancak boşa giden token ve haksız kota tüketimi sıfırlandı.',
+      tradeoffEn: 'Adds a brief pre-screen hop on valid uploads, eliminating wasted tokens and unfair quota deductions.',
+    },
+    {
+      id: 'ms-adr-2',
+      code: 'ADR-002',
+      titleTr: 'Aboneliksiz 30 günlük Shopier webhook ve redactPII',
+      titleEn: 'Non-recurring 30-day Shopier webhook & redactPII filter',
+      contextTr: 'Otomatik yenilenen kart abonelikleri ödeme sürtünmesi ve iade karmaşası doğururken, rüya metinleri istemeden kişisel veri içerebiliyordu.',
+      contextEn: 'Auto-renewing subscriptions introduced churn friction while dream journal text could inadvertently include personal identifiers.',
+      decisionTr: 'Shopier webhook eşleşmesini HMAC-SHA256 e-posta hash ile 30 günlük tek seferlik paketlere bağlamak ve LLM öncesinde redactPII maskelemesi uygulamak.',
+      decisionEn: 'Fulfill non-recurring 30-day tiers via HMAC-SHA256 email-matched Shopier webhooks and mask identifiers via redactPII before LLM calls.',
+      tradeoffTr: 'Kullanıcıların 30 gün sonunda manuel yenileme yapması gerekir; gizlilik ve yasal şeffaflık belirgin şekilde artar.',
+      tradeoffEn: 'Requires manual renewal after 30 days in exchange for simpler billing compliance and stronger privacy guarantees.',
+    },
+  ],
   kuzeypulse: [
     {
       id: 'kp-adr-1',
@@ -530,6 +617,13 @@ interface LocalizedGallerySpec {
 }
 
 const PROJECT_GALLERIES: Record<string, LocalizedGallerySpec[]> = {
+  'mistik-sunak': [
+    {
+      src: '/projects/mistik-sunak.jpg',
+      captionTr: 'Mistik Sunak — Multimodal AI & astroloji mimarisi',
+      captionEn: 'Mistik Sunak — Multimodal AI & astrology architecture',
+    },
+  ],
   kuzeypulse: [
     { src: '/projects/kuzeypulse.png', captionTr: 'KuzeyPulse — SLO telemetri genel görünümü', captionEn: 'KuzeyPulse — SLO telemetry overview' },
     { src: '/projects/sentinelmq.png', captionTr: 'İlgili olay hattı ve kuyruk mimarisi görünümü', captionEn: 'Related event pipeline & queue topology' },
@@ -558,6 +652,7 @@ const PROJECT_GALLERIES: Record<string, LocalizedGallerySpec[]> = {
 };
 
 export const PROJECT_PLAYGROUND_PRESETS: Record<string, PlaygroundPresetId> = {
+  'mistik-sunak': 'oracle',
   kuzeypulse: 'slo',
   sentinelmq: 'queue',
   'vela-mobile': 'sync',
@@ -576,6 +671,7 @@ export const POST_PLAYGROUND_PRESETS: Record<string, PlaygroundPresetId> = {
 };
 
 const PROJECT_RELATED_POSTS: Record<string, string[]> = {
+  'mistik-sunak': ['nextjs-server-actions-security', 'react-19-server-boundaries'],
   kuzeypulse: ['prisma-7-driver-adapter-runtime', 'react-19-server-boundaries'],
   sentinelmq: ['postgresql-skip-locked-queue', 'nextjs-server-actions-security'],
   'vela-mobile': ['offline-delta-sync-flutter', 'swiss-grid-design-tokens'],
@@ -585,6 +681,7 @@ const PROJECT_RELATED_POSTS: Record<string, string[]> = {
 };
 
 const PROJECT_RELATED_CHANGELOGS: Record<string, string[]> = {
+  'mistik-sunak': ['v1.4.0'],
   kuzeypulse: ['v1.4.0', 'v1.3.2'],
   sentinelmq: ['v1.3.1', 'v1.3.0'],
   'vela-mobile': ['v1.2.4', 'v1.2.0'],
