@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { DEFAULT_LOCALE, LOCALES } from '@/lib/i18n';
+import { resolvePublicOrigin } from '@/lib/request-origin';
 
 const PUBLIC_FILE_PATTERN = /\.(?:[a-z0-9]{1,8})$/i;
 
@@ -76,7 +77,8 @@ export async function proxy(request: NextRequest) {
 
     const cfg = getProxySupabaseConfig();
     if (!cfg) {
-      const lockedUrl = new URL('/admin/login?error=unauthorized', request.url);
+      const publicOrigin = resolvePublicOrigin(request);
+      const lockedUrl = new URL('/admin/login?error=unauthorized', publicOrigin);
       return applyPrivateHeaders(NextResponse.redirect(lockedUrl));
     }
 
@@ -125,7 +127,8 @@ export async function proxy(request: NextRequest) {
         }
       }
       const errCode = !user && authError ? 'auth_failed' : 'unauthorized';
-      const loginUrl = new URL(`/admin/login?error=${errCode}`, request.url);
+      const publicOrigin = resolvePublicOrigin(request);
+      const loginUrl = new URL(`/admin/login?error=${errCode}`, publicOrigin);
       const redirectResponse = NextResponse.redirect(loginUrl);
       copyCookies(response, redirectResponse);
       return applyPrivateHeaders(redirectResponse);
@@ -155,26 +158,25 @@ export async function proxy(request: NextRequest) {
   }
 
   // Same-origin redirect preserving safe query string to default locale (/tr).
-  const targetUrl = request.nextUrl.clone();
+  const publicOrigin = resolvePublicOrigin(request);
   const isSuspiciousPath =
     pathname.startsWith('//') ||
     pathname.includes('\\') ||
     /[\u0000-\u001f\u007f]/.test(pathname) ||
     pathname.split('/').some((seg) => seg === '..');
 
-  if (pathname === '/' || isSuspiciousPath) {
-    targetUrl.pathname = `/${DEFAULT_LOCALE}`;
-    if (isSuspiciousPath) {
-      targetUrl.search = '';
-    }
-  } else {
-    targetUrl.pathname = `/${DEFAULT_LOCALE}${pathname.startsWith('/') ? pathname : `/${pathname}`}`;
+  const localizedPathname =
+    pathname === '/' || isSuspiciousPath
+      ? `/${DEFAULT_LOCALE}`
+      : `/${DEFAULT_LOCALE}${pathname.startsWith('/') ? pathname : `/${pathname}`}`;
+
+  const targetUrl = new URL(localizedPathname, publicOrigin);
+  if (!isSuspiciousPath && request.nextUrl.search) {
+    targetUrl.search = request.nextUrl.search;
   }
 
-  if (targetUrl.origin !== request.nextUrl.origin) {
-    return NextResponse.redirect(
-      new URL(`/${DEFAULT_LOCALE}`, request.nextUrl.origin)
-    );
+  if (targetUrl.origin !== publicOrigin) {
+    return NextResponse.redirect(new URL(`/${DEFAULT_LOCALE}`, publicOrigin));
   }
 
   return NextResponse.redirect(targetUrl);

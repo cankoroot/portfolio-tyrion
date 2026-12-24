@@ -4,6 +4,7 @@ import {
   getConfiguredAdminEmail,
   isAdminEmailAuthorized,
 } from '@/lib/admin-auth';
+import { resolvePublicOrigin } from '@/lib/request-origin';
 import {
   getPublicSupabaseKey,
   getValidSupabaseUrl,
@@ -50,7 +51,8 @@ function applyPrivateHeaders(response: NextResponse): NextResponse {
 }
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  const origin = resolvePublicOrigin(request);
   const code = searchParams.get('code');
   const nextPath = sanitizeAdminNextPath(searchParams.get('next'), origin);
 
