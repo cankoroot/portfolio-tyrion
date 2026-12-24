@@ -77,10 +77,13 @@ const CATEGORIES: Array<{ value: ProjectCategory; label: string }> = [
 
 const PRESETS: Array<{ value: PlaygroundPresetId | ''; label: string }> = [
   { value: '', label: 'Simülatör yok' },
-  { value: 'motion', label: 'Motion Spring' },
+  { value: 'slo', label: 'SLO & Telemetri' },
   { value: 'queue', label: 'Skip Locked Kuyruk' },
   { value: 'sync', label: 'Delta Sync' },
+  { value: 'rag', label: 'Hibrit RRF Arama' },
   { value: 'shader', label: 'GLSL Dalga' },
+  { value: 'cli', label: 'CLI Dry-Run Diff' },
+  { value: 'motion', label: 'Motion Spring' },
 ];
 
 interface FormState {
@@ -159,7 +162,10 @@ function rowToForm(row: AdminProjectRow): FormState {
     row.playgroundPreset === 'motion' ||
     row.playgroundPreset === 'queue' ||
     row.playgroundPreset === 'sync' ||
-    row.playgroundPreset === 'shader'
+    row.playgroundPreset === 'shader' ||
+    row.playgroundPreset === 'slo' ||
+    row.playgroundPreset === 'rag' ||
+    row.playgroundPreset === 'cli'
       ? row.playgroundPreset
       : '';
 

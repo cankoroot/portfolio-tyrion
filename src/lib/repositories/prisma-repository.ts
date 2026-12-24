@@ -42,6 +42,9 @@ const VALID_PRESETS = new Set<PlaygroundPresetId>([
   'queue',
   'sync',
   'shader',
+  'slo',
+  'rag',
+  'cli',
 ]);
 
 function parsePlaygroundPreset(

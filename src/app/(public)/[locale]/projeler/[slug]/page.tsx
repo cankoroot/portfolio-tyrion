@@ -213,8 +213,11 @@ export default async function ProjectDetailPage({
       {project.playgroundPreset ? (
         <section className="mt-10">
           <InteractivePlayground
+            key={project.slug}
             locale={locale}
             initialPreset={project.playgroundPreset}
+            projectTitle={project.title}
+            locked
           />
         </section>
       ) : null}

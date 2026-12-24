@@ -196,6 +196,7 @@ export default async function BlogDetailPage({
         {post.playgroundPreset ? (
           <section className="mt-14">
             <InteractivePlayground
+              key={post.slug}
               locale={locale}
               initialPreset={post.playgroundPreset}
             />

@@ -2,12 +2,212 @@
 
 import * as React from 'react';
 import { motion } from 'framer-motion';
-import { RotateCcw, Play } from 'lucide-react';
+import { Play, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import { getDictionary } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { Locale, PlaygroundPresetId } from '@/types/content';
+
+type RagQueryKey = 'econnreset' | 'rls' | 'oom';
+type CliTemplateKey = 'next-app' | 'node-service' | 'flutter-pkg';
+
+interface RagDoc {
+  id: string;
+  title: string;
+  bm25Rank: number;
+  vecRank: number;
+  cosine: number;
+}
+
+const RAG_QUERIES: Array<{ key: RagQueryKey; label: string }> = [
+  { key: 'econnreset', label: 'ECONNRESET pooler' },
+  { key: 'rls', label: 'RLS tenant policy' },
+  { key: 'oom', label: 'OOMKill worker' },
+];
+
+const RAG_CORPUS: Record<RagQueryKey, RagDoc[]> = {
+  econnreset: [
+    {
+      id: 'RB-104',
+      title: 'Supavisor idle timeout & TCP keepalive tuning',
+      bm25Rank: 1,
+      vecRank: 2,
+      cosine: 0.91,
+    },
+    {
+      id: 'RB-218',
+      title: 'Recovering pg.Pool clients after SSL reset',
+      bm25Rank: 3,
+      vecRank: 1,
+      cosine: 0.93,
+    },
+    {
+      id: 'RB-087',
+      title: 'Prepared statement errors in transaction pool mode',
+      bm25Rank: 2,
+      vecRank: 4,
+      cosine: 0.84,
+    },
+    {
+      id: 'RB-311',
+      title: 'Connection budget sizing for serverless workers',
+      bm25Rank: 5,
+      vecRank: 3,
+      cosine: 0.86,
+    },
+    {
+      id: 'RB-402',
+      title: 'Exponential retry jitter for transient SQL errors',
+      bm25Rank: 4,
+      vecRank: 5,
+      cosine: 0.78,
+    },
+  ],
+  rls: [
+    {
+      id: 'RB-112',
+      title: 'Tenant isolation policies with indexed org_id',
+      bm25Rank: 1,
+      vecRank: 1,
+      cosine: 0.95,
+    },
+    {
+      id: 'RB-165',
+      title: 'Avoiding auth.role() pitfalls in PostgREST policies',
+      bm25Rank: 2,
+      vecRank: 3,
+      cosine: 0.88,
+    },
+    {
+      id: 'RB-229',
+      title: 'Fail-closed DENY ALL defaults on PII tables',
+      bm25Rank: 4,
+      vecRank: 2,
+      cosine: 0.89,
+    },
+    {
+      id: 'RB-304',
+      title: 'Auditing service_role bypass paths safely',
+      bm25Rank: 3,
+      vecRank: 5,
+      cosine: 0.8,
+    },
+    {
+      id: 'RB-391',
+      title: 'Query planner regressions on RLS subqueries',
+      bm25Rank: 5,
+      vecRank: 4,
+      cosine: 0.83,
+    },
+  ],
+  oom: [
+    {
+      id: 'RB-141',
+      title: 'Node.js heap cap & container cgroup limits',
+      bm25Rank: 1,
+      vecRank: 2,
+      cosine: 0.92,
+    },
+    {
+      id: 'RB-203',
+      title: 'Streaming batch ETL without buffering full arrays',
+      bm25Rank: 4,
+      vecRank: 1,
+      cosine: 0.94,
+    },
+    {
+      id: 'RB-256',
+      title: 'Diagnosing retained closures in background queues',
+      bm25Rank: 2,
+      vecRank: 3,
+      cosine: 0.87,
+    },
+    {
+      id: 'RB-319',
+      title: 'Graceful SIGTERM drain before pod eviction',
+      bm25Rank: 3,
+      vecRank: 5,
+      cosine: 0.79,
+    },
+    {
+      id: 'RB-415',
+      title: 'Profiling worker RSS spikes under burst load',
+      bm25Rank: 5,
+      vecRank: 4,
+      cosine: 0.82,
+    },
+  ],
+};
+
+const CLI_TEMPLATES: Array<{ key: CliTemplateKey; label: string }> = [
+  { key: 'next-app', label: 'next-app' },
+  { key: 'node-service', label: 'node-service' },
+  { key: 'flutter-pkg', label: 'flutter-pkg' },
+];
+
+interface DiffEntry {
+  op: 'create' | 'update' | 'skip';
+  path: string;
+}
+
+function buildCliDiff(
+  template: CliTemplateKey,
+  strictTs: boolean,
+  ciWorkflow: boolean
+): DiffEntry[] {
+  const base: Record<CliTemplateKey, DiffEntry[]> = {
+    'next-app': [
+      { op: 'create', path: 'src/app/layout.tsx' },
+      { op: 'create', path: 'src/app/page.tsx' },
+      { op: 'create', path: 'src/lib/env.ts' },
+      { op: 'update', path: 'package.json' },
+      { op: 'skip', path: 'README.md (exists)' },
+    ],
+    'node-service': [
+      { op: 'create', path: 'src/server.ts' },
+      { op: 'create', path: 'src/routes/health.ts' },
+      { op: 'create', path: 'src/config/schema.ts' },
+      { op: 'update', path: 'Dockerfile' },
+      { op: 'skip', path: '.env.example (exists)' },
+    ],
+    'flutter-pkg': [
+      { op: 'create', path: 'lib/src/client.dart' },
+      { op: 'create', path: 'lib/src/sync_queue.dart' },
+      { op: 'create', path: 'test/sync_queue_test.dart' },
+      { op: 'update', path: 'pubspec.yaml' },
+      { op: 'skip', path: 'LICENSE (exists)' },
+    ],
+  };
+
+  const entries = [...base[template]];
+  if (strictTs) {
+    entries.push({
+      op: 'update',
+      path:
+        template === 'flutter-pkg'
+          ? 'analysis_options.yaml (strict-casts)'
+          : 'tsconfig.json (strict: true)',
+    });
+  } else {
+    entries.push({
+      op: 'skip',
+      path:
+        template === 'flutter-pkg'
+          ? 'analysis_options.yaml (default)'
+          : 'tsconfig.json (baseline)',
+    });
+  }
+
+  if (ciWorkflow) {
+    entries.push({
+      op: 'create',
+      path: '.github/workflows/ci.yml',
+    });
+  }
+
+  return entries;
+}
 
 function buildSpringCurvePath(stiffness: number, damping: number): string {
   const width = 320;
@@ -25,7 +225,9 @@ function buildSpringCurvePath(stiffness: number, damping: number): string {
       y =
         1 -
         Math.exp(-zeta * w0 * t) *
-          (Math.cos(wd * t) + (zeta / Math.sqrt(Math.max(0.0001, 1 - zeta * zeta))) * Math.sin(wd * t));
+          (Math.cos(wd * t) +
+            (zeta / Math.sqrt(Math.max(0.0001, 1 - zeta * zeta))) *
+              Math.sin(wd * t));
     } else if (Math.abs(zeta - 1) < 0.001) {
       y = 1 - Math.exp(-w0 * t) * (1 + w0 * t);
     } else {
@@ -57,8 +259,7 @@ function buildWavePath(
     const x = u * width;
     const env = Math.sin(u * Math.PI);
     const y =
-      midY +
-      Math.sin(u * Math.PI * 2 * frequency + phaseOffset) * ampPx * env;
+      midY + Math.sin(u * Math.PI * 2 * frequency + phaseOffset) * ampPx * env;
     pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)},${y.toFixed(1)}`);
   }
   return pts.join(' ');
@@ -67,14 +268,43 @@ function buildWavePath(
 export interface InteractivePlaygroundProps {
   locale: Locale;
   initialPreset?: PlaygroundPresetId;
+  projectTitle?: string;
+  locked?: boolean;
+}
+
+const VALID_PRESET_IDS = new Set<PlaygroundPresetId>([
+  'motion',
+  'queue',
+  'sync',
+  'shader',
+  'slo',
+  'rag',
+  'cli',
+]);
+
+function normalizePreset(
+  value: PlaygroundPresetId | null | undefined
+): PlaygroundPresetId {
+  return value && VALID_PRESET_IDS.has(value) ? value : 'motion';
 }
 
 export function InteractivePlayground({
   locale,
   initialPreset = 'motion',
+  projectTitle,
+  locked = false,
 }: InteractivePlaygroundProps) {
   const dict = getDictionary(locale).lab.playground;
-  const [preset, setPreset] = React.useState<PlaygroundPresetId>(initialPreset);
+  const safeInitialPreset = normalizePreset(initialPreset);
+  const [preset, setPreset] =
+    React.useState<PlaygroundPresetId>(safeInitialPreset);
+  const [prevInitialPreset, setPrevInitialPreset] =
+    React.useState<PlaygroundPresetId>(safeInitialPreset);
+
+  if (prevInitialPreset !== safeInitialPreset) {
+    setPrevInitialPreset(safeInitialPreset);
+    setPreset(safeInitialPreset);
+  }
 
   // Motion state
   const [stiffness, setStiffness] = React.useState(260);
@@ -98,6 +328,24 @@ export function InteractivePlayground({
   const [frequency, setFrequency] = React.useState(4);
   const [rgbOffset, setRgbOffset] = React.useState(5);
 
+  // SLO state (KuzeyPulse)
+  const [targetSlo, setTargetSlo] = React.useState(99.9);
+  const [errorRatePct, setErrorRatePct] = React.useState(0.14);
+  const [dedupWindowMin, setDedupWindowMin] = React.useState(10);
+  const [rollupSec, setRollupSec] = React.useState(60);
+
+  // RAG state (AetherSync)
+  const [ragQuery, setRagQuery] = React.useState<RagQueryKey>('econnreset');
+  const [vectorWeight, setVectorWeight] = React.useState(60);
+  const [rrfK, setRrfK] = React.useState(60);
+  const [topK, setTopK] = React.useState(4);
+
+  // CLI state (Modula CLI)
+  const [cliTemplate, setCliTemplate] = React.useState<CliTemplateKey>('next-app');
+  const [strictTs, setStrictTs] = React.useState(true);
+  const [ciWorkflow, setCiWorkflow] = React.useState(true);
+  const [dryRunMode, setDryRunMode] = React.useState(true);
+
   const springPath = React.useMemo(
     () => buildSpringCurvePath(stiffness, damping),
     [stiffness, damping]
@@ -105,8 +353,8 @@ export function InteractivePlayground({
 
   const queueStats = React.useMemo(() => {
     const rawThroughput = workers * 280;
-    const retryOverhead = 1 + failureRate / 100 * (backoffMs / 350);
-    const effectiveThroughput = Math.round(rawThroughput / retryOverhead);
+    const retryOverhead = 1 + (failureRate / 100) * (backoffMs / 350);
+    const effectiveThroughput = Math.round(rawThroughput / Math.max(0.1, retryOverhead));
     const dlqEstimate = Math.max(0, Math.round(failureRate * 0.4));
     const claimMs = Math.max(4, Math.round(8 + workers * 1.4));
     const successPct = Math.max(85, Math.min(99.99, 100 - dlqEstimate * 0.12));
@@ -124,6 +372,59 @@ export function InteractivePlayground({
     );
     return { roundTrips, totalSyncMs, autoMerged, manualReview };
   }, [latencyMs, batchSize, conflictRate]);
+
+  const sloStats = React.useMemo(() => {
+    const budgetMin = (43200 * (100 - targetSlo)) / 100;
+    const allowedErr = Math.max(0.01, 100 - targetSlo);
+    const burnRate = errorRatePct / allowedErr;
+    const remainingMin = Math.max(
+      0,
+      Math.round(budgetMin * (1 - Math.min(1, burnRate * 0.72)))
+    );
+    const p95ReadMs = Math.max(45, Math.round(68 + (300 - rollupSec) * 0.72));
+    const dedupSavedPct = Math.min(82, Math.round(18 + dedupWindowMin * 2.1));
+
+    const slices = Array.from({ length: 12 }, (_, idx) => {
+      const wave = 0.65 + ((idx * 37 + Math.round(errorRatePct * 100)) % 10) * 0.08;
+      const sliceLoad = burnRate * wave;
+      const heightPct = Math.max(18, Math.min(100, Math.round(sliceLoad * 52)));
+      const breached = sliceLoad > 1.0;
+      return { idx, heightPct, breached };
+    });
+
+    return {
+      budgetMin: Math.round(budgetMin),
+      burnRate,
+      remainingMin,
+      p95ReadMs,
+      dedupSavedPct,
+      slices,
+    };
+  }, [targetSlo, errorRatePct, dedupWindowMin, rollupSec]);
+
+  const ragStats = React.useMemo(() => {
+    const w = Math.max(0, Math.min(1, vectorWeight / 100));
+    const k = Math.max(1, rrfK);
+    const docs = RAG_CORPUS[ragQuery];
+    const scored = docs
+      .map((doc) => {
+        const rrf = w / (k + doc.vecRank) + (1 - w) / (k + doc.bm25Rank);
+        return { ...doc, rrf };
+      })
+      .sort((a, b) => b.rrf - a.rrf);
+
+    const visible = scored.slice(0, Math.max(1, Math.min(5, topK)));
+    const recallAt5 = Math.min(99, Math.round(84 + (w > 0.25 && w < 0.85 ? 11 : 5) + (topK - 2) * 1.1));
+    const retrievalP95Ms = Math.round(165 + topK * 22 + k * 0.35 + w * 40);
+    return { visible, recallAt5, retrievalP95Ms };
+  }, [ragQuery, vectorWeight, rrfK, topK]);
+
+  const cliStats = React.useMemo(() => {
+    const diff = buildCliDiff(cliTemplate, strictTs, ciWorkflow);
+    const fileCount = diff.filter((d) => d.op !== 'skip').length;
+    const startupMs = 14 + (ciWorkflow ? 4 : 0) + (strictTs ? 2 : 0);
+    return { diff, fileCount, startupMs };
+  }, [cliTemplate, strictTs, ciWorkflow]);
 
   const configSummary = React.useMemo(() => {
     if (preset === 'motion') {
@@ -168,6 +469,57 @@ export function InteractivePlayground({
         2
       );
     }
+    if (preset === 'slo') {
+      return JSON.stringify(
+        {
+          preset: 'slo-error-budget',
+          targetSloPct: targetSlo,
+          errorRatePct,
+          dedupWindowMin,
+          rollupSec,
+          estimated: {
+            budgetLeftMin: sloStats.remainingMin,
+            burnRate: Number(sloStats.burnRate.toFixed(2)),
+            p95ReadMs: sloStats.p95ReadMs,
+            dedupSavedPct: sloStats.dedupSavedPct,
+          },
+        },
+        null,
+        2
+      );
+    }
+    if (preset === 'rag') {
+      return JSON.stringify(
+        {
+          preset: 'hybrid-rrf-search',
+          query: ragQuery,
+          vectorWeightPct: vectorWeight,
+          lexicalWeightPct: 100 - vectorWeight,
+          rrfK,
+          topK,
+          topDocs: ragStats.visible.map((d) => d.id),
+        },
+        null,
+        2
+      );
+    }
+    if (preset === 'cli') {
+      return JSON.stringify(
+        {
+          schema: 'zod/v4/modula-manifest',
+          valid: true,
+          template: cliTemplate,
+          flags: {
+            strictTs,
+            ciWorkflow,
+            dryRun: dryRunMode,
+          },
+          affectedFiles: cliStats.fileCount,
+        },
+        null,
+        2
+      );
+    }
     return JSON.stringify(
       {
         preset: 'glsl-wave',
@@ -194,6 +546,21 @@ export function InteractivePlayground({
     batchSize,
     conflictRate,
     syncStats,
+    targetSlo,
+    errorRatePct,
+    dedupWindowMin,
+    rollupSec,
+    sloStats,
+    ragQuery,
+    vectorWeight,
+    rrfK,
+    topK,
+    ragStats,
+    cliTemplate,
+    strictTs,
+    ciWorkflow,
+    dryRunMode,
+    cliStats,
     amplitude,
     frequency,
     rgbOffset,
@@ -214,6 +581,21 @@ export function InteractivePlayground({
       setLatencyMs(240);
       setBatchSize(25);
       setConflictRate(4);
+    } else if (preset === 'slo') {
+      setTargetSlo(99.9);
+      setErrorRatePct(0.14);
+      setDedupWindowMin(10);
+      setRollupSec(60);
+    } else if (preset === 'rag') {
+      setRagQuery('econnreset');
+      setVectorWeight(60);
+      setRrfK(60);
+      setTopK(4);
+    } else if (preset === 'cli') {
+      setCliTemplate('next-app');
+      setStrictTs(true);
+      setCiWorkflow(true);
+      setDryRunMode(true);
     } else {
       setAmplitude(68);
       setFrequency(4);
@@ -221,42 +603,63 @@ export function InteractivePlayground({
     }
   };
 
-  const presetTabs: PlaygroundPresetId[] = ['motion', 'queue', 'sync', 'shader'];
+  const presetTabs: PlaygroundPresetId[] = [
+    'slo',
+    'queue',
+    'sync',
+    'rag',
+    'shader',
+    'cli',
+    'motion',
+  ];
+
+  const eyebrow = projectTitle
+    ? `${projectTitle.toUpperCase()} // ${dict.eyebrow}`
+    : dict.eyebrow;
 
   return (
     <HardwareModule tone="chassis" className="p-5 sm:p-6">
       <div className="flex flex-col gap-4 border-b border-[#f0ede6]/12 pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="font-mono text-[10px] tracking-[0.18em] text-[#ff4d00] uppercase">
-            {dict.eyebrow}
+            {eyebrow}
           </p>
           <h3 className="font-display mt-1 text-lg font-semibold text-[#f0ede6]">
-            {dict.title}
+            {dict.presetTitles[preset]}
           </h3>
+          <p className="mt-1 text-xs text-[#8a8984]">
+            {dict.presetSubtitles[preset]}
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist">
-          {presetTabs.map((tab) => {
-            const active = preset === tab;
-            return (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setPreset(tab)}
-                className={cn(
-                  'rounded-[2px] border px-2.5 py-1 font-mono text-[10px] font-medium tracking-[0.12em] uppercase transition-colors',
-                  active
-                    ? 'border-[#ff4d00] bg-[#ff4d00] text-[#0a0b0c]'
-                    : 'border-[#f0ede6]/16 bg-[#0a0b0c] text-[#8a8984] hover:text-[#f0ede6]'
-                )}
-              >
-                {dict.presets[tab]}
-              </button>
-            );
-          })}
-        </div>
+        {locked ? (
+          <span className="inline-flex shrink-0 self-start rounded-[2px] border border-[#ff4d00]/55 bg-[#ff4d00]/10 px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-[#ff4d00] uppercase lg:self-auto">
+            {dict.presets[preset]}
+          </span>
+        ) : (
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist">
+            {presetTabs.map((tab) => {
+              const active = preset === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setPreset(tab)}
+                  className={cn(
+                    'rounded-[2px] border px-2.5 py-1 font-mono text-[10px] font-medium tracking-[0.12em] uppercase transition-colors',
+                    active
+                      ? 'border-[#ff4d00] bg-[#ff4d00] text-[#0a0b0c]'
+                      : 'border-[#f0ede6]/16 bg-[#0a0b0c] text-[#8a8984] hover:text-[#f0ede6]'
+                  )}
+                >
+                  {dict.presets[tab]}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="mt-5 grid gap-6 lg:grid-cols-12">
@@ -473,6 +876,213 @@ export function InteractivePlayground({
             </>
           ) : null}
 
+          {preset === 'slo' ? (
+            <>
+              <label className="block space-y-1.5">
+                <span className="flex justify-between font-mono text-[11px] text-[#8a8984]">
+                  <span>TARGET SLO (%)</span>
+                  <span className="text-[#f0ede6]">{`${targetSlo.toFixed(2)}%`}</span>
+                </span>
+                <input
+                  type="range"
+                  min={99.0}
+                  max={99.95}
+                  step={0.05}
+                  value={targetSlo}
+                  onChange={(e) => setTargetSlo(Number(e.target.value))}
+                  className="w-full accent-[#ff4d00]"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="flex justify-between font-mono text-[11px] text-[#8a8984]">
+                  <span>ERROR RATE (%)</span>
+                  <span className="text-[#f0ede6]">{`${errorRatePct.toFixed(2)}%`}</span>
+                </span>
+                <input
+                  type="range"
+                  min={0.02}
+                  max={1.5}
+                  step={0.02}
+                  value={errorRatePct}
+                  onChange={(e) => setErrorRatePct(Number(e.target.value))}
+                  className="w-full accent-[#ff4d00]"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="flex justify-between font-mono text-[11px] text-[#8a8984]">
+                  <span>DEDUP WINDOW (MIN)</span>
+                  <span className="text-[#f0ede6]">{`${dedupWindowMin} m`}</span>
+                </span>
+                <input
+                  type="range"
+                  min={1}
+                  max={30}
+                  step={1}
+                  value={dedupWindowMin}
+                  onChange={(e) => setDedupWindowMin(Number(e.target.value))}
+                  className="w-full accent-[#ff4d00]"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="flex justify-between font-mono text-[11px] text-[#8a8984]">
+                  <span>ROLLUP INTERVAL (S)</span>
+                  <span className="text-[#f0ede6]">{`${rollupSec} s`}</span>
+                </span>
+                <input
+                  type="range"
+                  min={15}
+                  max={300}
+                  step={15}
+                  value={rollupSec}
+                  onChange={(e) => setRollupSec(Number(e.target.value))}
+                  className="w-full accent-[#ff4d00]"
+                />
+              </label>
+            </>
+          ) : null}
+
+          {preset === 'rag' ? (
+            <>
+              <div className="space-y-1.5">
+                <span className="block font-mono text-[11px] text-[#8a8984]">
+                  SAMPLE QUERY
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {RAG_QUERIES.map((q) => (
+                    <button
+                      key={q.key}
+                      type="button"
+                      aria-pressed={ragQuery === q.key}
+                      onClick={() => setRagQuery(q.key)}
+                      className={cn(
+                        'rounded-[2px] border px-2.5 py-1 font-mono text-[10px] transition-colors',
+                        ragQuery === q.key
+                          ? 'border-[#ff4d00] bg-[#ff4d00] font-semibold text-[#0a0b0c]'
+                          : 'border-[#f0ede6]/16 bg-[#0a0b0c] text-[#8a8984] hover:text-[#f0ede6]'
+                      )}
+                    >
+                      {q.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="block space-y-1.5">
+                <span className="flex justify-between font-mono text-[11px] text-[#8a8984]">
+                  <span>VECTOR WEIGHT (%)</span>
+                  <span className="text-[#f0ede6]">{`${vectorWeight}% / ${100 - vectorWeight}% BM25`}</span>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={vectorWeight}
+                  onChange={(e) => setVectorWeight(Number(e.target.value))}
+                  className="w-full accent-[#ff4d00]"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="flex justify-between font-mono text-[11px] text-[#8a8984]">
+                  <span>RRF K</span>
+                  <span className="text-[#f0ede6]">{rrfK}</span>
+                </span>
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  step={10}
+                  value={rrfK}
+                  onChange={(e) => setRrfK(Number(e.target.value))}
+                  className="w-full accent-[#ff4d00]"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="flex justify-between font-mono text-[11px] text-[#8a8984]">
+                  <span>TOP K</span>
+                  <span className="text-[#f0ede6]">{topK}</span>
+                </span>
+                <input
+                  type="range"
+                  min={2}
+                  max={5}
+                  step={1}
+                  value={topK}
+                  onChange={(e) => setTopK(Number(e.target.value))}
+                  className="w-full accent-[#ff4d00]"
+                />
+              </label>
+            </>
+          ) : null}
+
+          {preset === 'cli' ? (
+            <>
+              <div className="space-y-1.5">
+                <span className="block font-mono text-[11px] text-[#8a8984]">
+                  TEMPLATE
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {CLI_TEMPLATES.map((tpl) => (
+                    <button
+                      key={tpl.key}
+                      type="button"
+                      aria-pressed={cliTemplate === tpl.key}
+                      onClick={() => setCliTemplate(tpl.key)}
+                      className={cn(
+                        'rounded-[2px] border px-2.5 py-1 font-mono text-[10px] transition-colors',
+                        cliTemplate === tpl.key
+                          ? 'border-[#ff4d00] bg-[#ff4d00] font-semibold text-[#0a0b0c]'
+                          : 'border-[#f0ede6]/16 bg-[#0a0b0c] text-[#8a8984] hover:text-[#f0ede6]'
+                      )}
+                    >
+                      {tpl.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  type="button"
+                  aria-pressed={strictTs}
+                  onClick={() => setStrictTs((v) => !v)}
+                  className={cn(
+                    'rounded-[2px] border px-3 py-1.5 font-mono text-[10px] tracking-[0.1em] uppercase transition-colors',
+                    strictTs
+                      ? 'border-[#ff4d00] bg-[#ff4d00]/12 text-[#ff4d00]'
+                      : 'border-[#f0ede6]/16 bg-[#0a0b0c] text-[#8a8984]'
+                  )}
+                >
+                  {`Strict TS: ${strictTs ? 'ON' : 'OFF'}`}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={ciWorkflow}
+                  onClick={() => setCiWorkflow((v) => !v)}
+                  className={cn(
+                    'rounded-[2px] border px-3 py-1.5 font-mono text-[10px] tracking-[0.1em] uppercase transition-colors',
+                    ciWorkflow
+                      ? 'border-[#ff4d00] bg-[#ff4d00]/12 text-[#ff4d00]'
+                      : 'border-[#f0ede6]/16 bg-[#0a0b0c] text-[#8a8984]'
+                  )}
+                >
+                  {`CI Workflow: ${ciWorkflow ? 'ON' : 'OFF'}`}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={dryRunMode}
+                  onClick={() => setDryRunMode((v) => !v)}
+                  className={cn(
+                    'rounded-[2px] border px-3 py-1.5 font-mono text-[10px] tracking-[0.1em] uppercase transition-colors',
+                    dryRunMode
+                      ? 'border-[#f0ede6]/45 bg-[#181a1f] text-[#f0ede6]'
+                      : 'border-[#ff4d00] bg-[#ff4d00] font-semibold text-[#0a0b0c]'
+                  )}
+                >
+                  {`Dry-Run Mode: ${dryRunMode ? 'ON' : 'OFF'}`}
+                </button>
+              </div>
+            </>
+          ) : null}
+
           <button
             type="button"
             onClick={resetActive}
@@ -674,6 +1284,187 @@ export function InteractivePlayground({
                   strokeDasharray="4 3"
                 />
               </svg>
+            ) : null}
+
+            {preset === 'slo' ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="border border-[#f0ede6]/10 bg-[#121316] p-3">
+                    <p className="font-mono text-[9px] text-[#8a8984] uppercase">
+                      BUDGET LEFT
+                    </p>
+                    <p className="mt-1 font-mono text-sm font-semibold text-[#f0ede6]">
+                      {`${sloStats.remainingMin} m`}
+                    </p>
+                  </div>
+                  <div className="border border-[#f0ede6]/10 bg-[#121316] p-3">
+                    <p className="font-mono text-[9px] text-[#8a8984] uppercase">
+                      BURN RATE
+                    </p>
+                    <p
+                      className={cn(
+                        'mt-1 font-mono text-sm font-semibold',
+                        sloStats.burnRate > 1 ? 'text-[#ff4d00]' : 'text-[#f0ede6]'
+                      )}
+                    >
+                      {`${sloStats.burnRate.toFixed(2)}x`}
+                    </p>
+                  </div>
+                  <div className="border border-[#f0ede6]/10 bg-[#121316] p-3">
+                    <p className="font-mono text-[9px] text-[#8a8984] uppercase">
+                      P95 READ
+                    </p>
+                    <p className="mt-1 font-mono text-sm font-semibold text-[#f0ede6]">
+                      {`${sloStats.p95ReadMs} ms`}
+                    </p>
+                  </div>
+                  <div className="border border-[#f0ede6]/10 bg-[#121316] p-3">
+                    <p className="font-mono text-[9px] text-[#8a8984] uppercase">
+                      DEDUP SAVED
+                    </p>
+                    <p className="mt-1 font-mono text-sm font-semibold text-[#ff4d00]">
+                      {`${sloStats.dedupSavedPct}%`}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex h-20 items-end gap-1.5 border-b border-[#f0ede6]/14 pb-1">
+                  {sloStats.slices.map((slice) => (
+                    <div
+                      key={slice.idx}
+                      className={cn(
+                        'flex-1 transition-all duration-200',
+                        slice.breached ? 'bg-[#ff4d00]' : 'bg-[#f0ede6]/65'
+                      )}
+                      style={{ height: `${slice.heightPct}%` }}
+                      title={`Slice ${slice.idx + 1}: ${slice.breached ? 'threshold breached' : 'healthy'}`}
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {preset === 'rag' ? (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="border border-[#f0ede6]/10 bg-[#121316] p-3">
+                    <p className="font-mono text-[9px] text-[#8a8984] uppercase">
+                      RECALL@5
+                    </p>
+                    <p className="mt-1 font-mono text-sm font-semibold text-[#f0ede6]">
+                      {`${ragStats.recallAt5}%`}
+                    </p>
+                  </div>
+                  <div className="border border-[#f0ede6]/10 bg-[#121316] p-3">
+                    <p className="font-mono text-[9px] text-[#8a8984] uppercase">
+                      RETRIEVAL P95
+                    </p>
+                    <p className="mt-1 font-mono text-sm font-semibold text-[#ff4d00]">
+                      {`${ragStats.retrievalP95Ms} ms`}
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  {ragStats.visible.map((doc) => {
+                    const maxRrf = 1 / (Math.max(1, rrfK) + 1);
+                    const confidence =
+                      doc.rrf >= maxRrf * 0.965 ? 'HIGH' : 'MED';
+                    return (
+                      <div
+                        key={doc.id}
+                        className="flex flex-wrap items-center justify-between gap-2 border border-[#f0ede6]/10 bg-[#121316] px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-[#f0ede6]">
+                            <span className="mr-2 font-mono text-[10px] text-[#ff4d00]">
+                              {doc.id}
+                            </span>
+                            {doc.title}
+                          </p>
+                          <p className="mt-0.5 font-mono text-[9px] text-[#8a8984]">
+                            {`BM25 #${doc.bm25Rank} · VEC #${doc.vecRank} · RRF ${doc.rrf.toFixed(4)}`}
+                          </p>
+                        </div>
+                        <span
+                          className={cn(
+                            'rounded-[1px] border px-1.5 py-0.5 font-mono text-[9px] uppercase',
+                            confidence === 'HIGH'
+                              ? 'border-[#ff4d00]/55 bg-[#ff4d00]/10 text-[#ff4d00]'
+                              : 'border-[#f0ede6]/16 text-[#8a8984]'
+                          )}
+                        >
+                          {confidence}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
+            {preset === 'cli' ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="border border-[#f0ede6]/10 bg-[#121316] p-3">
+                    <p className="font-mono text-[9px] text-[#8a8984] uppercase">
+                      STARTUP
+                    </p>
+                    <p className="mt-1 font-mono text-sm font-semibold text-[#f0ede6]">
+                      {`${cliStats.startupMs} ms`}
+                    </p>
+                  </div>
+                  <div className="border border-[#f0ede6]/10 bg-[#121316] p-3">
+                    <p className="font-mono text-[9px] text-[#8a8984] uppercase">
+                      FILES
+                    </p>
+                    <p className="mt-1 font-mono text-sm font-semibold text-[#f0ede6]">
+                      {cliStats.fileCount}
+                    </p>
+                  </div>
+                  <div className="border border-[#f0ede6]/10 bg-[#121316] p-3">
+                    <p className="font-mono text-[9px] text-[#8a8984] uppercase">
+                      SCHEMA
+                    </p>
+                    <p className="mt-1 font-mono text-xs font-semibold text-[#f0ede6]">
+                      ZOD VALID
+                    </p>
+                  </div>
+                  <div className="border border-[#f0ede6]/10 bg-[#121316] p-3">
+                    <p className="font-mono text-[9px] text-[#8a8984] uppercase">
+                      MODE
+                    </p>
+                    <p
+                      className={cn(
+                        'mt-1 font-mono text-xs font-semibold',
+                        dryRunMode ? 'text-[#f0ede6]' : 'text-[#ff4d00]'
+                      )}
+                    >
+                      {dryRunMode ? 'DRY-RUN' : 'WRITE'}
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-1 border border-[#f0ede6]/10 bg-[#0d0e11] p-3 font-mono text-[11px]">
+                  {cliStats.diff.map((entry) => {
+                    const symbol =
+                      entry.op === 'create'
+                        ? '+ create'
+                        : entry.op === 'update'
+                          ? '~ update'
+                          : '= skip';
+                    const colorClass =
+                      entry.op === 'create'
+                        ? 'text-[#ff4d00]'
+                        : entry.op === 'update'
+                          ? 'text-[#f0ede6]'
+                          : 'text-[#8a8984]';
+                    return (
+                      <div key={entry.path} className={cn('flex gap-3', colorClass)}>
+                        <span className="w-16 shrink-0">{symbol}</span>
+                        <span className="truncate">{entry.path}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             ) : null}
           </div>
         </div>

@@ -13,7 +13,14 @@ export type ChangelogType = 'FEATURE' | 'IMPROVEMENT' | 'FIX' | 'LEARNING';
 
 export type MessageStatus = 'NEW' | 'READ' | 'ARCHIVED';
 
-export type PlaygroundPresetId = 'motion' | 'queue' | 'sync' | 'shader';
+export type PlaygroundPresetId =
+  | 'motion'
+  | 'queue'
+  | 'sync'
+  | 'shader'
+  | 'slo'
+  | 'rag'
+  | 'cli';
 
 export interface ArchitectureNodeData {
   id: string;

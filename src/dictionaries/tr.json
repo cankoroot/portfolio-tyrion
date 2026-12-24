@@ -430,7 +430,28 @@
         "motion": "Motion Spring",
         "queue": "Skip Locked Kuyruk",
         "sync": "Delta Sync",
-        "shader": "GLSL Dalga"
+        "shader": "GLSL Dalga",
+        "slo": "SLO & Telemetri",
+        "rag": "Hibrit RRF Arama",
+        "cli": "CLI Dry-Run Diff"
+      },
+      "presetTitles": {
+        "motion": "Spring Fizik & Hareket Simülatörü",
+        "queue": "PostgreSQL SKIP LOCKED Kuyruk Simülatörü",
+        "sync": "Offline-First Delta Sync Simülatörü",
+        "shader": "GLSL Dalga & Kromatik Kayma Simülatörü",
+        "slo": "SLO Hata Bütçesi & Alert Bastırma Simülatörü",
+        "rag": "Hibrit pgvector + tsvector RRF Arama Simülatörü",
+        "cli": "Zod Manifesto & Dry-Run Diff Simülatörü"
+      },
+      "presetSubtitles": {
+        "motion": "Sertlik, sönümleme ve gecikme parametreleriyle fizik tabanlı yay eğrisini canlı test edin.",
+        "queue": "İşçi sayısı, geri çekilme süresi ve hata oranının kilit çakışmasız kuyruk verimine etkisini inceleyin.",
+        "sync": "Ağ gecikmesi, paket boyutu ve çakışma oranına göre çevrimdışı delta eşitleme maliyetini ölçün.",
+        "shader": "Genlik, frekans ve RGB kayması ile dalga yüzeyinin kromatik tepkisini gerçek zamanlı ayarlayın.",
+        "slo": "Hedef SLO, hata oranı, pencere bastırma ve rollup aralığıyla bütçe tüketimini ve p95 okumayı modelleyin.",
+        "rag": "Vektör ağırlığı, RRF sabiti ve top-K sınırıyla anlamsal ve sözcüksel sıralama birleşimini karşılaştırın.",
+        "cli": "Şablon seçimi, katı TypeScript, CI iş akışı ve dry-run anahtarıyla dosya diff çıktısını önizleyin."
       }
     },
     "terminal": {

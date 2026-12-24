@@ -558,12 +558,12 @@ const PROJECT_GALLERIES: Record<string, LocalizedGallerySpec[]> = {
 };
 
 export const PROJECT_PLAYGROUND_PRESETS: Record<string, PlaygroundPresetId> = {
-  kuzeypulse: 'queue',
+  kuzeypulse: 'slo',
   sentinelmq: 'queue',
   'vela-mobile': 'sync',
-  aethersync: 'sync',
+  aethersync: 'rag',
   'helios-grid': 'shader',
-  'modula-cli': 'motion',
+  'modula-cli': 'cli',
 };
 
 export const POST_PLAYGROUND_PRESETS: Record<string, PlaygroundPresetId> = {
