@@ -272,6 +272,39 @@
   animation: pixel-caret-blink 520ms steps(1) infinite;
 }
 
+/* Graphic novel (Sin City / Spider-Verse) comic panel utilities */
+.comic-halftone-dark {
+  background-image: radial-gradient(rgba(255, 77, 0, 0.16) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+.comic-halftone-paper {
+  background-image: radial-gradient(rgba(10, 11, 12, 0.11) 1px, transparent 1px);
+  background-size: 5px 5px;
+}
+
+.comic-progress-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #ff4d00 0px,
+    #ff4d00 8px,
+    #ffd400 8px,
+    #ffd400 14px
+  );
+}
+
+.comic-panel-hover {
+  box-shadow: 6px 6px 0 var(--comic-shadow, #ff4d00);
+  transition:
+    transform 150ms cubic-bezier(0.2, 0.9, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.comic-panel-hover:hover {
+  transform: translate3d(-3px, -3px, 0);
+  box-shadow: 9px 9px 0 var(--comic-shadow, #ff4d00);
+}
+
 /* Reduced motion protection */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -300,6 +333,15 @@
 
   .pixel-caret {
     animation: none !important;
+  }
+
+  .comic-panel-hover:hover {
+    transform: none !important;
+    box-shadow: 6px 6px 0 var(--comic-shadow, #ff4d00) !important;
+  }
+
+  .comic-tilt {
+    transform: none !important;
   }
 }
 
@@ -342,6 +384,12 @@
     background: transparent !important;
     border-color: #d4d4d8 !important;
     box-shadow: none !important;
+  }
+
+  .comic-halftone-dark,
+  .comic-halftone-paper,
+  .comic-progress-stripes {
+    background-image: none !important;
   }
 
   a {
