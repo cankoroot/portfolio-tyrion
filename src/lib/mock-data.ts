@@ -277,7 +277,7 @@ RETURNING d.*;
     category: 'SYSTEMS',
     techStack: ['Node.js', 'TypeScript', 'PostgreSQL', 'Docker', 'OpenTelemetry'],
     coverImage: '/projects/sentinelmq.png',
-    liveUrl: null,
+    liveUrl: 'https://sentinelmq.cankoroot.dev/',
     githubUrl: 'https://github.com/cankoroot/sentinelmq',
     year: 2025,
     status: 'Production',

@@ -48,6 +48,10 @@ const VALID_PRESETS = new Set<PlaygroundPresetId>([
   'oracle',
 ]);
 
+const FALLBACK_LIVE_URLS: Record<string, string> = {
+  sentinelmq: 'https://sentinelmq.cankoroot.dev/',
+};
+
 function parsePlaygroundPreset(
   raw: string | null | undefined,
   fallback: PlaygroundPresetId | undefined
@@ -165,7 +169,9 @@ export class PrismaContentRepository implements ContentRepository {
       category: row.category,
       techStack: row.techStack,
       coverImage: safeMediaPath(row.coverImage),
-      liveUrl: safeExternalUrl(row.liveUrl),
+      liveUrl:
+        safeExternalUrl(row.liveUrl) ??
+        safeExternalUrl(FALLBACK_LIVE_URLS[row.slug]),
       githubUrl: safeExternalUrl(row.githubUrl),
       year: row.year,
       status: row.status,
@@ -239,7 +245,9 @@ export class PrismaContentRepository implements ContentRepository {
       category: row.category,
       techStack: row.techStack,
       coverImage: safeMediaPath(row.coverImage),
-      liveUrl: safeExternalUrl(row.liveUrl),
+      liveUrl:
+        safeExternalUrl(row.liveUrl) ??
+        safeExternalUrl(FALLBACK_LIVE_URLS[row.slug]),
       githubUrl: safeExternalUrl(row.githubUrl),
       year: row.year,
       status: row.status,
