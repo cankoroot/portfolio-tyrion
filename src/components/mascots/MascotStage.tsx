@@ -17,7 +17,8 @@ import {
   MASCOTS_MUTE_STORAGE_KEY,
   type MascotsControlAction,
 } from './mascot-events';
-import { BitSprite, ByteSprite, PixelEmote, type MascotPose } from './PixelSprites';
+import { BitSprite, ByteSprite, PixelEmote } from './PixelSprites';
+import type { MascotAnimFrame } from './pixel-art-atlas';
 import { PixelSpeechBubble } from './PixelSpeechBubble';
 
 type MascotPhase =
@@ -37,7 +38,7 @@ const FAREWELL_MS = 1_400;
 const POKE_DURATION_MS = 1_200;
 const COOLDOWN_MIN_MS = 50_000;
 const COOLDOWN_MAX_MS = 80_000;
-const SPRITE_TICK_MS = 260;
+const SPRITE_TICK_MS = 100;
 
 function readMutedFlag(): boolean {
   try {
@@ -366,7 +367,7 @@ export function MascotStage({
     };
   }, [clearTimers, clearPokeTimer]);
 
-  // Single 260ms sprite frame interval strictly while visible & active
+  // Single 100ms (10 FPS) sprite frame interval strictly while visible & active
   const isAnimatingSprites =
     phase !== 'cooldown' && phase !== 'muted' && !reducedMotion;
 
@@ -412,16 +413,27 @@ export function MascotStage({
   const currentLine =
     phase === 'talking' && scene ? (scene.lines[lineIndex] ?? null) : null;
 
-  const resolvePose = (id: MascotId): MascotPose => {
-    if (poke?.id === id) return 'happy';
+  const resolveFrame = (id: MascotId): MascotAnimFrame => {
+    if (reducedMotion) {
+      if (poke?.id === id || phase === 'farewell') return 'happy-0';
+      if (currentLine?.speaker === id) return 'talk-1';
+      return 'idle-0';
+    }
+    if (poke?.id === id || phase === 'farewell') {
+      return tick % 4 < 2 ? 'happy-0' : 'happy-1';
+    }
     if (phase === 'walking-in' || phase === 'walking-out') {
-      return reducedMotion ? 'idle' : tick % 2 === 0 ? 'walk-a' : 'walk-b';
+      const idx = (tick + (id === 'byte' ? 2 : 0)) % 6;
+      return `walk-${idx}` as MascotAnimFrame;
     }
-    if (phase === 'farewell') return 'happy';
     if (currentLine?.speaker === id) {
-      return reducedMotion ? 'talk' : tick % 2 === 0 ? 'talk' : 'idle';
+      return `talk-${tick % 4}` as MascotAnimFrame;
     }
-    return !reducedMotion && tick % 11 === 0 ? 'blink' : 'idle';
+    const blinkTick = (tick + (id === 'byte' ? 13 : 0)) % 34;
+    if (blinkTick === 0 || blinkTick === 1) {
+      return 'blink';
+    }
+    return `idle-${Math.floor(tick / 3) % 4}` as MascotAnimFrame;
   };
 
   const bitFacing: 'left' | 'right' = phase === 'walking-out' ? 'left' : 'right';
@@ -488,7 +500,7 @@ export function MascotStage({
           </div>
         ) : null}
 
-        <div className="flex items-end justify-center gap-10 sm:gap-16">
+        <div className="flex items-end justify-center gap-8 sm:gap-14">
           {/* BIT — Cyber Maintenance Robot */}
           <div
             className="relative flex flex-col items-center"
@@ -504,7 +516,7 @@ export function MascotStage({
                     ? `bit-poke-${poke.seq}`
                     : `bit-${phase}-${lineIndex}`
                 }
-                className="mascot-emote pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5"
+                className="mascot-emote pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5"
               >
                 {poke?.id === 'bit' ? (
                   <span className="whitespace-nowrap rounded-[1px] border border-[#ff4d00]/70 bg-[#121316]/95 px-1.5 py-0.5 font-mono text-[9px] text-[#f0ede6]">
@@ -525,7 +537,7 @@ export function MascotStage({
                 poke?.id === 'bit' && '-translate-y-1.5'
               )}
             >
-              <BitSprite pose={resolvePose('bit')} facing={bitFacing} />
+              <BitSprite frame={resolveFrame('bit')} facing={bitFacing} />
             </button>
           </div>
 
@@ -544,7 +556,7 @@ export function MascotStage({
                     ? `byte-poke-${poke.seq}`
                     : `byte-${phase}-${lineIndex}`
                 }
-                className="mascot-emote pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5"
+                className="mascot-emote pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5"
               >
                 {poke?.id === 'byte' ? (
                   <span className="whitespace-nowrap rounded-[1px] border border-[#ff4d00]/70 bg-[#121316]/95 px-1.5 py-0.5 font-mono text-[9px] text-[#f0ede6]">
@@ -565,7 +577,7 @@ export function MascotStage({
                 poke?.id === 'byte' && '-translate-y-1.5'
               )}
             >
-              <ByteSprite pose={resolvePose('byte')} facing={byteFacing} />
+              <ByteSprite frame={resolveFrame('byte')} facing={byteFacing} />
             </button>
           </div>
         </div>

@@ -60,13 +60,19 @@ export function PixelSpeechBubble({
   }, [text, reducedMotion]);
 
   const visibleText = reducedMotion ? text : text.slice(0, typedCount);
+  const isTyping = !reducedMotion && typedCount < text.length;
   const speakerTag = speaker === 'bit' ? 'BIT //' : 'BYTE //';
   const closeLabel =
     locale === 'tr' ? 'Maskotları bu oturumda gizle' : 'Hide mascots for this session';
 
   return (
     <div className="relative w-[min(22rem,calc(100vw-2rem))]">
-      <div className="pixel-bubble pointer-events-auto relative px-3.5 py-2.5 text-[#f0ede6]">
+      <div
+        className={cn(
+          'pixel-bubble pointer-events-auto relative px-3.5 py-2.5 text-[#f0ede6]',
+          !reducedMotion && 'pixel-bubble-pop'
+        )}
+      >
         <div className="mb-1 flex items-center justify-between gap-2">
           <span className="font-mono text-[10px] font-semibold tracking-[0.16em] text-[#ff4d00] uppercase">
             {speakerTag}
@@ -81,11 +87,18 @@ export function PixelSpeechBubble({
           </button>
         </div>
 
-        <p
-          aria-live="polite"
-          className="min-h-[2.4rem] font-mono text-[11px] leading-relaxed text-[#f0ede6]/92 sm:text-xs"
-        >
-          {visibleText}
+        <p className="min-h-[2.4rem] font-mono text-[11px] leading-relaxed text-[#f0ede6]/92 sm:text-xs">
+          <span className="sr-only" aria-live="polite">
+            {text}
+          </span>
+          <span aria-hidden="true">
+            {visibleText}
+            {isTyping ? (
+              <span className="pixel-caret ml-0.5 inline-block text-[#ff4d00]">
+                ▌
+              </span>
+            ) : null}
+          </span>
         </p>
       </div>
 
@@ -94,7 +107,7 @@ export function PixelSpeechBubble({
         aria-hidden="true"
         className={cn(
           'flex flex-col',
-          speaker === 'bit' ? 'ml-10 items-start' : 'mr-10 items-end'
+          speaker === 'bit' ? 'ml-12 items-start' : 'mr-12 items-end'
         )}
       >
         <span className="h-[3px] w-[10px] border-x-[2px] border-[#f0ede6] bg-[#121316]" />
