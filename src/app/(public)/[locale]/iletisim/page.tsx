@@ -43,7 +43,6 @@ export default async function ContactPage({
   const socialLinks = [
     { label: 'GitHub', url: safeExternalUrl(SITE_CONFIG.social.github) },
     { label: 'LinkedIn', url: safeExternalUrl(SITE_CONFIG.social.linkedin) },
-    { label: 'X / Twitter', url: safeExternalUrl(SITE_CONFIG.social.x) },
   ].filter((item): item is { label: string; url: string } => Boolean(item.url));
 
   const classicFormLayout = (

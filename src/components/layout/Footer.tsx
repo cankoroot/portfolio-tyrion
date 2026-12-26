@@ -17,7 +17,6 @@ export async function Footer({ locale }: { locale: Locale }) {
 
   const githubUrl = safeExternalUrl(SITE_CONFIG.social.github);
   const linkedinUrl = safeExternalUrl(SITE_CONFIG.social.linkedin);
-  const xUrl = safeExternalUrl(SITE_CONFIG.social.x);
 
   const navLinks = [
     { href: localizeHref(locale, '/projeler'), label: dict.nav.projects },
@@ -101,19 +100,6 @@ export async function Footer({ locale }: { locale: Locale }) {
                   >
                     <ArrowUpRight className="h-3.5 w-3.5 text-[#8a8984]" />
                     <span>LinkedIn</span>
-                  </a>
-                </li>
-              ) : null}
-              {xUrl ? (
-                <li>
-                  <a
-                    href={xUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-[#f0ede6]/85 transition-colors hover:text-[#ff4d00]"
-                  >
-                    <ArrowUpRight className="h-3.5 w-3.5 text-[#8a8984]" />
-                    <span>X / @{SITE_CONFIG.handle}</span>
                   </a>
                 </li>
               ) : null}

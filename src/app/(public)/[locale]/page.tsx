@@ -116,7 +116,6 @@ export default async function HomePage({
   const sameAs = [
     safeExternalUrl(SITE_CONFIG.social.github),
     safeExternalUrl(SITE_CONFIG.social.linkedin),
-    safeExternalUrl(SITE_CONFIG.social.x),
   ].filter((url): url is string => Boolean(url));
 
   const structuredData = {

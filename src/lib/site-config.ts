@@ -14,7 +14,6 @@ export const SITE_CONFIG = {
   social: {
     github: 'https://github.com/cankoroot',
     linkedin: 'https://www.linkedin.com/in/burak-can-yald%C4%B1z-0b6182295/',
-    x: 'https://x.com/cankoroot',
   },
   role: {
     tr: 'Full Stack Developer & Mobile Developer',

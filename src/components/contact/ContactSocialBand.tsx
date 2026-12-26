@@ -39,7 +39,6 @@ export function ContactSocialBand({ locale }: { locale: Locale }) {
   const links = [
     { label: 'GITHUB', url: safeExternalUrl(SITE_CONFIG.social.github) },
     { label: 'LINKEDIN', url: safeExternalUrl(SITE_CONFIG.social.linkedin) },
-    { label: 'X / TWITTER', url: safeExternalUrl(SITE_CONFIG.social.x) },
   ].filter((item): item is { label: string; url: string } => Boolean(item.url));
 
   return (
