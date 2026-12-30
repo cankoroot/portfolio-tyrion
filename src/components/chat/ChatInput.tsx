@@ -32,6 +32,7 @@ export interface ChatInputProps {
   onDraftChange?: (next: string) => void;
   textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
   ariaDescribedBy?: string;
+  topSlot?: React.ReactNode;
   onBeforeSubmit?: () => boolean;
   onSendText: (text: string) => Promise<void> | void;
   onSendFile: (file: File, caption: string) => Promise<void> | void;
@@ -60,6 +61,7 @@ export function ChatInput({
   onDraftChange,
   textareaRef,
   ariaDescribedBy,
+  topSlot,
   onBeforeSubmit,
   onSendText,
   onSendFile,
@@ -195,6 +197,8 @@ export function ChatInput({
           {fileError}
         </p>
       ) : null}
+
+      {topSlot}
 
       <div
         className={cn(

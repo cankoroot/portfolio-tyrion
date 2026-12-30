@@ -15,7 +15,15 @@ export type MascotAnimFrame =
   | 'talk-2'
   | 'talk-3'
   | 'happy-0'
-  | 'happy-1';
+  | 'happy-1'
+  | 'dance-0'
+  | 'dance-1'
+  | 'dance-2'
+  | 'dance-3'
+  | 'lick-0'
+  | 'lick-1'
+  | 'lick-2'
+  | 'lick-3';
 
 type RGBA = readonly [number, number, number, number];
 
@@ -118,44 +126,54 @@ function drawBit(frame: MascotAnimFrame): ImageData {
   const idleMatch = /^idle-(\d)$/.exec(frame);
   const talkMatch = /^talk-(\d)$/.exec(frame);
   const happyMatch = /^happy-(\d)$/.exec(frame);
+  const danceMatch = /^dance-(\d)$/.exec(frame);
 
   const walkIdx = walkMatch ? Number(walkMatch[1]) : -1;
   const idleIdx = idleMatch ? Number(idleMatch[1]) : -1;
   const talkIdx = talkMatch ? Number(talkMatch[1]) : -1;
   const happyIdx = happyMatch ? Number(happyMatch[1]) : -1;
+  const danceIdx = danceMatch ? Number(danceMatch[1]) : -1;
   const isBlink = frame === 'blink';
 
   const walkBobs = [0, -1, -2, 0, -1, -2];
   const walkAntLag = [0, 0, 1, 0, 0, 1];
   const idleBobs = [0, 0, -1, 0];
   const idleAntLag = [0, 1, 1, 0];
+  const danceBobs = [0, -2, 0, -1];
+  const danceAntLag = [-1, 1, 1, 0];
+
+  const dx = danceIdx === 0 ? -1 : danceIdx === 2 ? 1 : 0;
 
   const bob =
-    walkIdx >= 0
-      ? walkBobs[walkIdx]!
-      : idleIdx >= 0
-        ? idleBobs[idleIdx]!
-        : happyIdx === 1
-          ? -2
-          : talkIdx === 1 || talkIdx === 3
-            ? -1
-            : 0;
+    danceIdx >= 0
+      ? danceBobs[danceIdx]!
+      : walkIdx >= 0
+        ? walkBobs[walkIdx]!
+        : idleIdx >= 0
+          ? idleBobs[idleIdx]!
+          : happyIdx === 1
+            ? -2
+            : talkIdx === 1 || talkIdx === 3
+              ? -1
+              : 0;
 
   const antLag =
-    walkIdx >= 0
-      ? walkAntLag[walkIdx]!
-      : idleIdx >= 0
-        ? idleAntLag[idleIdx]!
-        : happyIdx === 1
-          ? 1
-          : 0;
+    danceIdx >= 0
+      ? danceAntLag[danceIdx]!
+      : walkIdx >= 0
+        ? walkAntLag[walkIdx]!
+        : idleIdx >= 0
+          ? idleAntLag[idleIdx]!
+          : happyIdx === 1
+            ? 1
+            : 0;
 
   const airShrink = bob <= -2 ? 2 : bob === -1 ? 1 : 0;
 
   // 1. Soft Ground Contact Shadow
-  g.hline(9 + airShrink, 30, 14 - airShrink * 2, 's');
+  g.hline(9 + dx + airShrink, 30, 14 - airShrink * 2, 's');
   if (airShrink === 0) {
-    g.hline(11, 29, 10, 's');
+    g.hline(11 + dx, 29, 10, 's');
   }
 
   // Dust puffs on walk contact / push-off frames
@@ -164,26 +182,105 @@ function drawBit(frame: MascotAnimFrame): ImageData {
   if (walkIdx === 3) drawDust(g, 7, 27, true);
   if (walkIdx === 5) drawDust(g, 5, 26, false);
 
-  // 2. Back Arm (left rear)
-  const backArmDy =
-    happyIdx >= 0
-      ? -4
-      : walkIdx === 0
-        ? -1
-        : walkIdx === 1
-          ? 0
-          : walkIdx === 2
-            ? 1
-            : walkIdx === 3
-              ? 1
-              : walkIdx === 4
-                ? 0
-                : -1;
-  g.stamp(8, 19 + bob + backArmDy, ['KM', 'KD', 'KL']);
+  // Tiny pixel music note / sparkle during dance
+  if (danceIdx === 1) {
+    g.stamp(2, 2, [
+      '..OY',
+      '..O.',
+      '..O.',
+      '.OO.',
+      'AO..',
+    ]);
+  } else if (danceIdx === 3) {
+    g.stamp(26, 2, [
+      '.OY',
+      '.O.',
+      '.O.',
+      'AO.',
+    ]);
+  }
 
-  // 3. Legs & Heavy Boots (6-phase walk cycle)
+  // 2. Back Arm (left rear)
+  if (danceIdx === 0) {
+    // Raised outward left wave
+    g.stamp(6 + dx, 14 + bob, ['KL', 'KM', 'KD']);
+    g.set(6 + dx, 13 + bob, 'O');
+    g.set(8 + dx, 17 + bob, 'K');
+    g.set(9 + dx, 17 + bob, 'M');
+  } else if (danceIdx === 1) {
+    // Both arms high & outward!
+    g.stamp(6 + dx, 12 + bob, ['KO', 'KL', 'KM', 'KD']);
+    g.set(6 + dx, 11 + bob, 'Y');
+    g.set(8 + dx, 16 + bob, 'M');
+    g.set(9 + dx, 17 + bob, 'K');
+  } else if (danceIdx === 2) {
+    // Lowered left arm out
+    g.stamp(6 + dx, 19 + bob, ['KM', 'KD', 'KL']);
+  } else if (danceIdx === 3) {
+    // Mid-groove left arm
+    g.stamp(6 + dx, 16 + bob, ['KL', 'KM', 'KD']);
+    g.set(8 + dx, 18 + bob, 'M');
+  } else {
+    const backArmDy =
+      happyIdx >= 0
+        ? -4
+        : walkIdx === 0
+          ? -1
+          : walkIdx === 1
+            ? 0
+            : walkIdx === 2
+              ? 1
+              : walkIdx === 3
+                ? 1
+                : walkIdx === 4
+                  ? 0
+                  : -1;
+    g.stamp(8, 19 + bob + backArmDy, ['KM', 'KD', 'KL']);
+  }
+
+  // 3. Legs & Heavy Boots (6-phase walk cycle + dance cycle)
   const legY = 24;
-  if (walkIdx === 0) {
+  if (danceIdx === 0) {
+    // Sway left: left boot stepped out & slightly lifted, right boot grounded
+    g.stamp(10, legY - 1, ['KDK', 'KMK', 'KLK']);
+    g.rect(9, 27, 4, 2, 'K');
+    g.hline(9, 28, 4, 'W');
+    g.rect(10, 27, 2, 1, 'L');
+    g.stamp(17, legY, ['KDK', 'KMK', 'KLK', 'KMK']);
+    g.rect(17, 28, 4, 2, 'K');
+    g.hline(17, 29, 4, 'W');
+    g.rect(18, 28, 2, 1, 'H');
+  } else if (danceIdx === 1) {
+    // Center hop: both boots lifted 1px
+    g.stamp(12, legY - 1, ['KDK', 'KMK', 'KLK', 'KMK']);
+    g.rect(11, 27, 4, 2, 'K');
+    g.hline(11, 28, 4, 'W');
+    g.rect(12, 27, 2, 1, 'L');
+    g.stamp(17, legY - 1, ['KDK', 'KMK', 'KLK', 'KMK']);
+    g.rect(17, 27, 4, 2, 'K');
+    g.hline(17, 28, 4, 'W');
+    g.rect(18, 27, 2, 1, 'H');
+  } else if (danceIdx === 2) {
+    // Sway right: left boot grounded, right boot stepped out & slightly lifted
+    g.stamp(12, legY, ['KDK', 'KMK', 'KLK', 'KMK']);
+    g.rect(11, 28, 4, 2, 'K');
+    g.hline(11, 29, 4, 'W');
+    g.rect(12, 28, 2, 1, 'L');
+    g.stamp(18, legY - 1, ['KDK', 'KMK', 'KLK']);
+    g.rect(18, 27, 4, 2, 'K');
+    g.hline(18, 28, 4, 'W');
+    g.rect(19, 27, 2, 1, 'H');
+  } else if (danceIdx === 3) {
+    // Center beat bounce: both boots planted
+    g.stamp(12, legY, ['KDK', 'KMK', 'KLK', 'KMK']);
+    g.rect(11, 28, 4, 2, 'K');
+    g.hline(11, 29, 4, 'W');
+    g.rect(12, 28, 2, 1, 'L');
+    g.stamp(17, legY, ['KDK', 'KMK', 'KLK', 'KMK']);
+    g.rect(17, 28, 4, 2, 'K');
+    g.hline(17, 29, 4, 'W');
+    g.rect(18, 28, 2, 1, 'H');
+  } else if (walkIdx === 0) {
     // Wide stride A
     g.stamp(11, legY, ['KDK', 'KMK', 'KMK', 'KWK']);
     g.rect(10, 28, 4, 2, 'K');
@@ -256,7 +353,7 @@ function drawBit(frame: MascotAnimFrame): ImageData {
 
   // 4. Mini Energy Backpack + Thruster Sparks
   const bpY = 18 + bob;
-  g.stamp(6, bpY, [
+  g.stamp(6 + dx, bpY, [
     'KKK.',
     'KLDK',
     'KMDK',
@@ -276,7 +373,7 @@ function drawBit(frame: MascotAnimFrame): ImageData {
 
   // 5. Shaded Torso + Pulsing Chest Core LED
   const torsoY = 18 + bob;
-  g.stamp(10, torsoY, [
+  g.stamp(10 + dx, torsoY, [
     '.KKKKKKKKKKK.',
     'KDDMMMMMMLLHK',
     'KDMMMLMMLMLHK',
@@ -285,31 +382,33 @@ function drawBit(frame: MascotAnimFrame): ImageData {
     '.KKKKKKKKKKK.',
   ]);
   const coreHot =
+    danceIdx >= 0 ||
     happyIdx >= 0 ||
     talkIdx === 1 ||
     talkIdx === 3 ||
     idleIdx === 2 ||
     walkIdx === 2 ||
     walkIdx === 5;
-  g.rect(15, torsoY + 2, 3, 2, 'r');
-  g.set(16, torsoY + 2, coreHot ? 'Y' : 'A');
-  g.set(17, torsoY + 2, coreHot ? 'A' : 'O');
-  g.set(16, torsoY + 3, 'O');
-  g.set(15, torsoY + 3, 'o');
-  g.set(17, torsoY + 3, coreHot ? 'O' : 'o');
+  g.rect(15 + dx, torsoY + 2, 3, 2, 'r');
+  g.set(16 + dx, torsoY + 2, coreHot ? 'Y' : 'A');
+  g.set(17 + dx, torsoY + 2, coreHot ? 'A' : 'O');
+  g.set(16 + dx, torsoY + 3, 'O');
+  g.set(15 + dx, torsoY + 3, 'o');
+  g.set(17 + dx, torsoY + 3, coreHot ? 'O' : 'o');
 
   // Neck joint
-  g.rect(13, 17 + bob, 6, 1, 'M');
-  g.hline(14, 17 + bob, 4, 'L');
-  g.set(12, 17 + bob, 'K');
-  g.set(19, 17 + bob, 'K');
+  g.rect(13 + dx, 17 + bob, 6, 1, 'M');
+  g.hline(14 + dx, 17 + bob, 4, 'L');
+  g.set(12 + dx, 17 + bob, 'K');
+  g.set(19 + dx, 17 + bob, 'K');
 
   // 6. Flexible Antenna (1px lag sway)
-  const antX = 15 - antLag;
+  const antX = 15 + dx - antLag;
   const antTipY = 2 + bob;
-  g.vline(16, 4 + bob, 2, 'L');
-  g.set(15 + (antLag === 0 ? 1 : 0), 4 + bob, 'M');
-  const tipGlow = happyIdx >= 0 || talkIdx === 0 || talkIdx === 2 || idleIdx === 1;
+  g.vline(16 + dx, 4 + bob, 2, 'L');
+  g.set(15 + dx + (antLag === 0 ? 1 : 0), 4 + bob, 'M');
+  const tipGlow =
+    danceIdx >= 0 || happyIdx >= 0 || talkIdx === 0 || talkIdx === 2 || idleIdx === 1;
   g.stamp(antX, antTipY, [
     tipGlow ? '.YA.' : '.OA.',
     tipGlow ? 'OAO.' : 'oO..',
@@ -318,7 +417,7 @@ function drawBit(frame: MascotAnimFrame): ImageData {
 
   // 7. Rounded CRT Helmet Head
   const headY = 6 + bob;
-  g.stamp(9, headY, [
+  g.stamp(9 + dx, headY, [
     '..KKKKKKKKKKKK..',
     '.KLLHHHHHHHHHLK.',
     'KLMDDDDDDDDDDMLK',
@@ -333,50 +432,50 @@ function drawBit(frame: MascotAnimFrame): ImageData {
   ]);
 
   // Left rear ear sensor & Right front ear sensor module
-  g.stamp(7, headY + 3, ['KM', 'KL', 'KM', 'KD']);
-  g.stamp(24, headY + 3, ['MK', 'LK', 'OK', 'MK']);
-  g.set(25, headY + 4, coreHot ? 'Y' : 'A');
+  g.stamp(7 + dx, headY + 3, ['KM', 'KL', 'KM', 'KD']);
+  g.stamp(24 + dx, headY + 3, ['MK', 'LK', 'OK', 'MK']);
+  g.set(25 + dx, headY + 4, coreHot ? 'Y' : 'A');
 
   // Recessed dark visor interior
-  g.rect(12, headY + 3, 10, 5, 'D');
-  g.hline(12, headY + 2, 10, 'K');
-  g.vline(12, headY + 3, 5, 'K');
-  g.vline(21, headY + 3, 5, 'D');
+  g.rect(12 + dx, headY + 3, 10, 5, 'D');
+  g.hline(12 + dx, headY + 2, 10, 'K');
+  g.vline(12 + dx, headY + 3, 5, 'K');
+  g.vline(21 + dx, headY + 3, 5, 'D');
 
   // Subtle diagonal glass reflection on visor top-left
-  g.set(13, headY + 3, 'L');
-  g.set(14, headY + 3, 'H');
-  g.set(13, headY + 4, 'M');
+  g.set(13 + dx, headY + 3, 'L');
+  g.set(14 + dx, headY + 3, 'H');
+  g.set(13 + dx, headY + 4, 'M');
 
   // Subtle idle horizontal visor scanline glint
   if (idleIdx >= 0) {
-    const scanX = 14 + idleIdx * 2;
+    const scanX = 14 + dx + idleIdx * 2;
     g.hline(scanX, headY + 7, 2, 'M');
   }
 
   // Visor Expressions (shifted slightly right since BIT faces right)
   if (isBlink) {
-    g.hline(14, headY + 5, 3, 'L');
-    g.hline(19, headY + 5, 3, 'L');
-    g.set(15, headY + 5, 'H');
-    g.set(20, headY + 5, 'H');
-  } else if (happyIdx >= 0) {
+    g.hline(14 + dx, headY + 5, 3, 'L');
+    g.hline(19 + dx, headY + 5, 3, 'L');
+    g.set(15 + dx, headY + 5, 'H');
+    g.set(20 + dx, headY + 5, 'H');
+  } else if (happyIdx >= 0 || danceIdx >= 0) {
     // ^ ^ happy pixel eyes + warm cheeks
     const bounce = happyIdx === 1 ? -1 : 0;
-    g.set(15, headY + 4 + bounce, 'Y');
-    g.set(14, headY + 5 + bounce, 'O');
-    g.set(16, headY + 5 + bounce, 'A');
-    g.set(20, headY + 4 + bounce, 'Y');
-    g.set(19, headY + 5 + bounce, 'O');
-    g.set(21, headY + 5 + bounce, 'A');
-    g.set(13, headY + 6, 'o');
-    g.set(21, headY + 6, 'o');
+    g.set(15 + dx, headY + 4 + bounce, 'Y');
+    g.set(14 + dx, headY + 5 + bounce, 'O');
+    g.set(16 + dx, headY + 5 + bounce, 'A');
+    g.set(20 + dx, headY + 4 + bounce, 'Y');
+    g.set(19 + dx, headY + 5 + bounce, 'O');
+    g.set(21 + dx, headY + 5 + bounce, 'A');
+    g.set(13 + dx, headY + 6, 'o');
+    g.set(21 + dx, headY + 6, 'o');
   } else if (talkIdx >= 0) {
     // Eyes higher + 3-bar animated equalizer mouth
-    g.hline(14, headY + 3, 2, 'O');
-    g.set(15, headY + 3, 'Y');
-    g.hline(19, headY + 3, 2, 'O');
-    g.set(20, headY + 3, 'Y');
+    g.hline(14 + dx, headY + 3, 2, 'O');
+    g.set(15 + dx, headY + 3, 'Y');
+    g.hline(19 + dx, headY + 3, 2, 'O');
+    g.set(20 + dx, headY + 3, 'Y');
     const bars =
       talkIdx === 0
         ? [1, 2, 1]
@@ -388,27 +487,43 @@ function drawBit(frame: MascotAnimFrame): ImageData {
     const barXs = [15, 17, 19];
     for (let i = 0; i < 3; i += 1) {
       const h = bars[i]!;
-      const bx = barXs[i]!;
+      const bx = barXs[i]! + dx;
       for (let by = 0; by < h; by += 1) {
         g.set(bx, headY + 7 - by, by === h - 1 ? 'Y' : by === 1 ? 'A' : 'O');
       }
     }
-    g.set(17, headY + 7, 'W');
+    g.set(17 + dx, headY + 7, 'W');
   } else {
     // Crisp glowing 3x3 digital eyes
-    g.rect(14, headY + 4, 3, 2, 'O');
-    g.set(15, headY + 4, 'A');
-    g.set(16, headY + 4, 'Y');
-    g.set(14, headY + 5, 'o');
-    g.rect(19, headY + 4, 3, 2, 'O');
-    g.set(20, headY + 4, 'A');
-    g.set(21, headY + 4, 'Y');
-    g.set(19, headY + 5, 'o');
+    g.rect(14 + dx, headY + 4, 3, 2, 'O');
+    g.set(15 + dx, headY + 4, 'A');
+    g.set(16 + dx, headY + 4, 'Y');
+    g.set(14 + dx, headY + 5, 'o');
+    g.rect(19 + dx, headY + 4, 3, 2, 'O');
+    g.set(20 + dx, headY + 4, 'A');
+    g.set(21 + dx, headY + 4, 'Y');
+    g.set(19 + dx, headY + 5, 'o');
   }
 
-  // 8. Front Arm (foreground right — waves on happy / talk-1 / talk-3)
+  // 8. Front Arm (foreground right — waves on happy / talk-1 / talk-3, grooves on dance)
   const isWaving = happyIdx >= 0 || talkIdx === 1 || talkIdx === 3;
-  if (isWaving) {
+  if (danceIdx === 0) {
+    g.stamp(22 + dx, 19 + bob, ['KLK', 'KMK', 'KDK']);
+    g.set(23 + dx, 21 + bob, 'H');
+  } else if (danceIdx === 1) {
+    // Outward right high wave
+    g.set(22 + dx, 18 + bob, 'M');
+    g.stamp(23 + dx, 12 + bob, ['OK', 'HK', 'MK', 'DK']);
+    g.set(24 + dx, 11 + bob, 'Y');
+  } else if (danceIdx === 2) {
+    // Outward right wave
+    g.set(22 + dx, 18 + bob, 'M');
+    g.stamp(23 + dx, 14 + bob, ['OK', 'HK', 'MK', 'DK']);
+    g.set(24 + dx, 13 + bob, 'O');
+  } else if (danceIdx === 3) {
+    g.set(22 + dx, 18 + bob, 'M');
+    g.stamp(23 + dx, 16 + bob, ['AK', 'HK', 'MK', 'DK']);
+  } else if (isWaving) {
     const waveLift = happyIdx === 1 || talkIdx === 3 ? -1 : 0;
     g.stamp(22, 16 + bob + waveLift, [
       '.KH',
@@ -444,12 +559,228 @@ function drawByte(frame: MascotAnimFrame): ImageData {
   const idleMatch = /^idle-(\d)$/.exec(frame);
   const talkMatch = /^talk-(\d)$/.exec(frame);
   const happyMatch = /^happy-(\d)$/.exec(frame);
+  const lickMatch = /^lick-(\d)$/.exec(frame);
 
   const walkIdx = walkMatch ? Number(walkMatch[1]) : -1;
   const idleIdx = idleMatch ? Number(idleMatch[1]) : -1;
   const talkIdx = talkMatch ? Number(talkMatch[1]) : -1;
   const happyIdx = happyMatch ? Number(happyMatch[1]) : -1;
+  const lickIdx = lickMatch ? Number(lickMatch[1]) : -1;
   const isBlink = frame === 'blink';
+
+  if (lickIdx >= 0) {
+    // 1. Soft Ground Contact Shadow
+    g.hline(9, 30, 14, 's');
+    g.hline(11, 29, 10, 's');
+
+    // 2. Soft Tail Swish (seated pose)
+    const tailY = 16;
+    if (lickIdx === 0 || lickIdx === 3) {
+      g.stamp(21, tailY, [
+        '....ccc..',
+        '...cWbgc.',
+        '...cWbgc.',
+        '..cWWbgc.',
+        '.cWbbgc..',
+        'cWbgcc...',
+        'cbgc.....',
+        '.cc......',
+      ]);
+    } else if (lickIdx === 1) {
+      g.stamp(21, tailY - 1, [
+        '....ccbb.',
+        '...cWWbgc',
+        '...cWbgc.',
+        '..cWbgc..',
+        '.cWbgc...',
+        'cWbgc....',
+        'cbbgc....',
+        '.ccc.....',
+      ]);
+    } else {
+      g.stamp(21, tailY + 1, [
+        '.....ccc.',
+        '....cWbgc',
+        '..ccWWbgc',
+        '.cWWbbgc.',
+        'cWbgccc..',
+        'cbbgc....',
+        '.ccc.....',
+      ]);
+    }
+
+    // 3. Tucked Back Paws (seated under plump body)
+    g.stamp(13, 25, ['cg', 'cb', 'cb', 'cc']);
+    g.stamp(18, 25, ['cg', 'cb', 'cb', 'cc']);
+
+    // 4. Seated Plump Shaded Cat Body (bodyY = 19)
+    const bodyY = 19;
+    g.stamp(10, bodyY, [
+      '..ccccccccccc..',
+      '.cPWWWWWWWWWbc.',
+      'cPWWWWWWWWbbbgc',
+      'cWWWWWbbbbbbggc',
+      'cWWbbbbbbbbgggc',
+      'cbgggggggggggcc',
+      '.cccccccccccc..',
+    ]);
+
+    // 5. Planted Supporting Paws (front-far & back-near)
+    g.stamp(11, 25, ['cWc', 'cWc', 'cbW', 'ccc']);
+    g.stamp(19, 25, ['cWc', 'cWc', 'cbg', 'ccc']);
+
+    // 6. Flowing Signal-Orange Scarf (gentle wave)
+    const scarfY = 17;
+    g.stamp(8, scarfY, [
+      'rrOOOOOOOOrr',
+      'rOAAYYYYAAOo',
+      '.rrrooooorr.',
+    ]);
+    if (lickIdx === 0 || lickIdx === 2) {
+      g.stamp(19, scarfY + 1, [
+        'OOOAAo.',
+        '.ooOOO.',
+        '...rro.',
+      ]);
+    } else {
+      g.stamp(19, scarfY, [
+        '..rOAAo',
+        'OOOOOO.',
+        'rrooo..',
+      ]);
+    }
+
+    // 7. Tilted Cat Head (grooming pose)
+    const headY = lickIdx === 1 || lickIdx === 3 ? 9 : 8;
+    const earTwitch = lickIdx === 2 ? -1 : 0;
+
+    // Curved Left Ear
+    g.stamp(7, headY - 3, [
+      '.cc..',
+      'cWWc.',
+      'cWoc.',
+      'cWAr.',
+      'cWWb.',
+    ]);
+
+    // Curved Right Ear
+    g.stamp(14, headY - 3 + earTwitch, [
+      '..cc.',
+      '.cWWc',
+      '.coWc',
+      '.rAbc',
+      '.bWgc',
+    ]);
+
+    // Head Silhouette with cheek tufts
+    g.stamp(5, headY + 1, [
+      '..ccccccccccc..',
+      '.cPWWWWWWWWWbc.',
+      'cPWWWWWWWWWWWgc',
+      'cWWWWWWWWWWWWgc',
+      'cPWWWWWWWWWbbgc',
+      '.cWWWWWWWWWbgc.',
+      '.cWWbbbbbbbggc.',
+      '..cgggggggggc..',
+      '...ccccccccc...',
+    ]);
+
+    // Whiskers
+    g.set(4, headY + 4, 'g');
+    g.set(4, headY + 6, 'b');
+
+    // Eyes: calm half-closed watching paw on lick-0, peaceful ^ ^ happy closed eyes on lick-1..3
+    if (lickIdx === 0) {
+      g.hline(7, headY + 5, 3, 'c');
+      g.set(8, headY + 5, 'K');
+      g.hline(12, headY + 5, 3, 'c');
+      g.set(13, headY + 5, 'K');
+    } else {
+      g.set(8, headY + 4, 'K');
+      g.set(7, headY + 5, 'c');
+      g.set(9, headY + 5, 'c');
+      g.set(13, headY + 4, 'K');
+      g.set(12, headY + 5, 'c');
+      g.set(14, headY + 5, 'c');
+    }
+
+    // Warm orange cheek blush
+    g.set(6, headY + 6, 'A');
+    g.set(7, headY + 6, 'O');
+    g.set(14, headY + 6, 'O');
+    g.set(15, headY + 6, 'A');
+
+    // Tiny orange nose
+    g.set(10, headY + 6, 'O');
+    g.set(11, headY + 6, 'A');
+
+    // Mouth / Tongue (cleanly reaching left toward the raised paw)
+    if (lickIdx === 1) {
+      g.set(8, headY + 7, 'A');
+      g.set(9, headY + 7, 'O');
+      g.set(10, headY + 7, 'r');
+    } else if (lickIdx === 2) {
+      g.set(7, headY + 6, 'A');
+      g.set(8, headY + 6, 'O');
+      g.set(9, headY + 7, 'O');
+      g.set(10, headY + 7, 'r');
+    } else {
+      g.set(10, headY + 7, 'c');
+      g.set(11, headY + 7, 'c');
+    }
+
+    // 8. Raised Front Paw (clearly protruding forward-left of the face/mouth)
+    if (lickIdx === 0) {
+      // Paw raised up near chin
+      g.stamp(5, 17, [
+        'ccc.',
+        'cWWc',
+        'cWWc',
+        '.cbW',
+        '..cc',
+      ]);
+      // Little forearm connecting back toward chest
+      g.stamp(8, 20, ['WWc', 'bgc', 'ccc']);
+    } else if (lickIdx === 1) {
+      // Paw lifted in front of mouth while tongue touches it
+      g.stamp(4, 15, [
+        'ccc.',
+        'cWWc',
+        'cbWc',
+        '.cWc',
+        '..cc',
+      ]);
+      g.stamp(7, 19, ['WWc', 'bgc', 'ccc']);
+      // Tongue clearly bridging mouth -> paw
+      g.set(7, headY + 7, 'A');
+      g.set(8, headY + 7, 'O');
+    } else if (lickIdx === 2) {
+      // Paw slightly higher with clean white gleam pixel + tongue lick
+      g.stamp(4, 14, [
+        'ccc.',
+        'cPWc',
+        'cbWc',
+        '.cWc',
+        '..cc',
+      ]);
+      g.stamp(7, 18, ['WWc', 'bgc', 'ccc']);
+      g.set(3, 13, 'P');
+      g.set(7, headY + 6, 'A');
+      g.set(8, headY + 6, 'O');
+    } else {
+      // Paw rubbing cheek comfortably
+      g.stamp(5, 16, [
+        'ccc.',
+        'cWWc',
+        'cbWc',
+        '.cWc',
+        '..cc',
+      ]);
+      g.stamp(8, 19, ['WWc', 'bgc', 'ccc']);
+    }
+
+    return g.toImageData();
+  }
 
   const walkBobs = [0, -1, -2, 0, -1, -2];
   const idleBobs = [0, 0, -1, 0];

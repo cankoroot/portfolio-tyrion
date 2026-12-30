@@ -76,7 +76,9 @@ export function MascotStage({
   onReadyStateChange?: (ready: boolean) => void;
 }) {
   const pathname = usePathname() ?? `/${locale}`;
+  const isContactRoute = resolveMascotRouteContext(pathname) === 'contact';
   const pathnameRef = React.useRef(pathname);
+  const isContactRouteRef = React.useRef(isContactRoute);
   const localeRef = React.useRef(locale);
   const initialActionRef = React.useRef<MascotsControlAction | null>(initialAction);
   const bootHandledRef = React.useRef(false);
@@ -84,7 +86,8 @@ export function MascotStage({
 
   React.useEffect(() => {
     pathnameRef.current = pathname;
-  }, [pathname]);
+    isContactRouteRef.current = isContactRoute;
+  }, [pathname, isContactRoute]);
 
   React.useEffect(() => {
     localeRef.current = locale;
@@ -189,6 +192,10 @@ export function MascotStage({
   const scheduleNext = React.useCallback(
     (delayMs: number) => {
       clearTimers();
+      if (isContactRouteRef.current) {
+        setPhase('cooldown');
+        return;
+      }
       if (mutedRef.current) {
         setPhase('muted');
         return;
@@ -205,6 +212,10 @@ export function MascotStage({
   const startScene = React.useCallback(
     (force = false) => {
       clearTimers();
+      if (isContactRouteRef.current) {
+        setPhase('cooldown');
+        return;
+      }
       if (mutedRef.current && !force) {
         setPhase('muted');
         return;
@@ -367,9 +378,30 @@ export function MascotStage({
     };
   }, [clearTimers, clearPokeTimer]);
 
+  // Hide immediately on /iletisim (contact route uses inline chat companions)
+  const prevIsContactRef = React.useRef(isContactRoute);
+  React.useEffect(() => {
+    const wasContact = prevIsContactRef.current;
+    prevIsContactRef.current = isContactRoute;
+    if (isContactRoute) {
+      clearTimers();
+      clearPokeTimer();
+      const resetTimer = window.setTimeout(() => {
+        setPoke(null);
+        setScene(null);
+        setEntered(false);
+        setExiting(false);
+        setPhase((prev) => (prev === 'muted' ? 'muted' : 'cooldown'));
+      }, 0);
+      return () => window.clearTimeout(resetTimer);
+    } else if (wasContact && !mutedRef.current && bootHandledRef.current) {
+      scheduleNextRef.current(INITIAL_DELAY_MS);
+    }
+  }, [isContactRoute, clearTimers, clearPokeTimer]);
+
   // Single 100ms (10 FPS) sprite frame interval strictly while visible & active
   const isAnimatingSprites =
-    phase !== 'cooldown' && phase !== 'muted' && !reducedMotion;
+    !isContactRoute && phase !== 'cooldown' && phase !== 'muted' && !reducedMotion;
 
   React.useEffect(() => {
     if (!isAnimatingSprites) return;
@@ -405,8 +437,8 @@ export function MascotStage({
     }, POKE_DURATION_MS);
   };
 
-  // Zero DOM load when resting or muted
-  if (phase === 'cooldown' || phase === 'muted') {
+  // Zero DOM load when resting, muted, or on /iletisim contact route
+  if (isContactRoute || phase === 'cooldown' || phase === 'muted') {
     return null;
   }
 

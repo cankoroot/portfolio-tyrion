@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import type { ChatMessageDTO, ChatMode, ChatSessionDTO } from '@/types/chat';
 import type { Locale } from '@/types/content';
 import { ChatInput } from './ChatInput';
+import { ChatComposerCompanions } from './ChatComposerCompanions';
 import { ImageLightbox } from './ImageLightbox';
 import { MessageBubble } from './MessageBubble';
 import { PresenceBadge } from './PresenceBadge';
@@ -651,7 +652,7 @@ export function ChatWidget({ locale }: { locale: Locale }) {
               <span>{locale === 'tr' ? 'HAT KONTROL EDİLİYOR...' : 'CHECKING LINE...'}</span>
             </div>
           ) : !session && !hasMessages ? (
-            <div className="m-auto flex max-w-2xl flex-col items-center space-y-6 py-8 text-center">
+            <div className="m-auto flex max-w-2xl flex-col items-center space-y-4 py-4 text-center sm:space-y-5 sm:py-6">
               <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[#ff4d00]/40 bg-[#ff4d00]/12 font-mono text-lg font-semibold text-[#ff4d00]">
                 C
               </div>
@@ -733,14 +734,14 @@ export function ChatWidget({ locale }: { locale: Locale }) {
             type="button"
             onClick={() => scrollToBottom('smooth')}
             aria-label={dict.scrollToBottom}
-            className="absolute bottom-28 left-1/2 z-10 inline-flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border border-[#f0ede6]/20 bg-[#15171c] text-[#f0ede6] shadow-lg transition-colors hover:border-[#ff4d00] hover:text-[#ff4d00]"
+            className="absolute bottom-36 left-1/2 z-10 inline-flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border border-[#f0ede6]/20 bg-[#15171c] text-[#f0ede6] shadow-lg transition-colors hover:border-[#ff4d00] hover:text-[#ff4d00] sm:bottom-40"
           >
             <ArrowDown className="h-4 w-4" />
           </button>
         ) : null}
 
         {/* Bottom Dock: Floating Composer + Compact Pre-Session KVKK Strip */}
-        <div className="shrink-0 bg-[#0d0e11] px-4 pb-4 pt-2 sm:px-6">
+        <div className="shrink-0 bg-[#0d0e11] px-4 pb-4 pt-0 sm:px-6">
           {error ? (
             <div
               role="alert"
@@ -776,6 +777,7 @@ export function ChatWidget({ locale }: { locale: Locale }) {
                 onDraftChange={setDraft}
                 textareaRef={composerRef}
                 ariaDescribedBy={!session ? 'hint-chat-kvkk-m6' : undefined}
+                topSlot={<ChatComposerCompanions locale={locale} />}
                 onBeforeSubmit={!session ? ensureKvkkBeforeFirstMessage : undefined}
                 sending={sending}
                 uploading={uploading}
