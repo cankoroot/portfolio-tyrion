@@ -7,9 +7,11 @@ import { motion, useMotionValue, useSpring } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { ShaderImage } from '@/components/3d/ShaderImage';
 import { BookmarkButton } from '@/components/ui/BookmarkButton';
-import { getDictionary, localizeHref } from '@/lib/i18n';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { localizeHref } from '@/lib/i18n';
 import { cn, safeMediaPath } from '@/lib/utils';
 import type { Locale, LocalizedProject } from '@/types/content';
+import { ProjectSticker } from './ProjectSticker';
 
 function subscribeDesktopFine(callback: () => void): () => void {
   if (typeof window === 'undefined') {
@@ -40,7 +42,7 @@ export function ProjectIndexPortal({
   locale,
   projects,
 }: ProjectIndexPortalProps) {
-  const dict = getDictionary(locale).projects;
+  const dict = useLanguage().dict.projects;
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const canHover = React.useSyncExternalStore(
     subscribeDesktopFine,
@@ -106,12 +108,26 @@ export function ProjectIndexPortal({
                   {num}
                 </span>
                 <div className="min-w-0">
-                  <h3 className="font-display truncate text-3xl font-medium tracking-[-0.03em] text-[#f0ede6] uppercase sm:text-5xl lg:text-6xl">
-                    {project.title}
-                  </h3>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h3 className="font-display truncate text-3xl font-medium tracking-[-0.03em] text-[#f0ede6] uppercase sm:text-5xl lg:text-6xl">
+                      {project.title}
+                    </h3>
+                    {project.stickerEnabled && project.stickerText ? (
+                      <ProjectSticker
+                        text={project.stickerText}
+                        color={project.stickerColor}
+                      />
+                    ) : null}
+                  </div>
                   <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-[#8a8984] sm:text-sm">
                     {project.tagline}
                   </p>
+                  {project.whyIBuiltIt ? (
+                    <p className="mt-2 max-w-xl border-l border-[#ff4d00]/55 pl-2.5 font-mono text-[11px] leading-relaxed text-[#f0ede6]/72">
+                      <span className="text-[#ff4d00]">{dict.whyIBuiltItLabel}:</span>{' '}
+                      {project.whyIBuiltIt}
+                    </p>
+                  ) : null}
                 </div>
               </Link>
 

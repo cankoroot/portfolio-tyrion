@@ -5,9 +5,12 @@ import { localizeHref } from '@/lib/i18n';
 import type {
   ChangelogType,
   Locale,
+  LocalizedQuote,
+  LocalizedSideQuest,
   PostType,
   ProjectCategory,
   SearchIndexItem,
+  SiteConfigData,
   SiteNowData,
 } from '@/types/content';
 import { MockContentRepository } from './mock-repository';
@@ -99,6 +102,30 @@ export const getSiteNow = cache(
     withDbFallback(
       () => getRepository().getSiteNow(),
       () => mockRepository.getSiteNow()
+    )
+);
+
+export const getSiteConfig = cache(
+  async (): Promise<SiteConfigData> =>
+    withDbFallback(
+      () => getRepository().getSiteConfig(),
+      () => mockRepository.getSiteConfig()
+    )
+);
+
+export const getQuotes = cache(
+  async (locale: Locale): Promise<LocalizedQuote[]> =>
+    withDbFallback(
+      () => getRepository().getQuotes(locale),
+      () => mockRepository.getQuotes(locale)
+    )
+);
+
+export const getSideQuests = cache(
+  async (locale: Locale): Promise<LocalizedSideQuest[]> =>
+    withDbFallback(
+      () => getRepository().getSideQuests(locale),
+      () => mockRepository.getSideQuests(locale)
     )
 );
 

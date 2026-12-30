@@ -7,7 +7,7 @@ import { Terminal, X } from 'lucide-react';
 import { getDictionary, localizeHref } from '@/lib/i18n';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { isSafeInternalPath } from '@/lib/utils';
-import type { Locale } from '@/types/content';
+import type { Locale, TerminalCustomCommand } from '@/types/content';
 import { dispatchMascotsControl } from '@/components/mascots/mascot-events';
 import { dispatchTogglePerfHud } from './PerfHud';
 
@@ -80,9 +80,33 @@ function isEditableTarget(target: EventTarget | null): boolean {
   );
 }
 
-export function TerminalOverlay({ locale }: { locale: Locale }) {
+export function TerminalOverlay({
+  locale,
+  customCommands = [],
+}: {
+  locale: Locale;
+  customCommands?: TerminalCustomCommand[];
+}) {
   const router = useRouter();
   const dict = getDictionary(locale).lab.terminal;
+
+  const activeCustomMap = React.useMemo(() => {
+    const map = new Map<string, TerminalCustomCommand>();
+    for (const item of customCommands) {
+      if (item.enabled && item.command.trim()) {
+        map.set(item.command.trim().toLowerCase(), item);
+      }
+    }
+    return map;
+  }, [customCommands]);
+
+  const availableCommands = React.useMemo(() => {
+    const set = new Set<string>(COMMANDS);
+    for (const cmd of activeCustomMap.keys()) {
+      set.add(cmd);
+    }
+    return Array.from(set);
+  }, [activeCustomMap]);
 
   const [open, setOpen] = React.useState(false);
   const [input, setInput] = React.useState('');
@@ -165,13 +189,29 @@ export function TerminalOverlay({ locale }: { locale: Locale }) {
     const arg = (rest[0] ?? '').toLowerCase();
 
     switch (cmd) {
-      case 'help':
+      case 'help': {
+        const extraLines = Array.from(activeCustomMap.values())
+          .filter((item) => item.command !== 'whoami')
+          .map((item) => {
+            const desc =
+              locale === 'tr'
+                ? item.descriptionTr || 'özel komut'
+                : item.descriptionEn || item.descriptionTr || 'custom command';
+            return `  ${item.command.padEnd(11, ' ')} — ${desc}`;
+          });
+        const whoamiDesc =
+          locale === 'tr'
+            ? activeCustomMap.get('whoami')?.descriptionTr || 'public profile summary'
+            : activeCustomMap.get('whoami')?.descriptionEn ||
+              activeCustomMap.get('whoami')?.descriptionTr ||
+              'public profile summary';
         appendLog(
           'out',
           [
             'Commands:',
             '  help        — list available commands',
-            '  whoami      — public profile summary',
+            `  whoami      — ${whoamiDesc}`,
+            ...extraLines,
             '  ls          — list public routes',
             '  cd <route>  — navigate (e.g. cd /projeler, cd /cv)',
             '  chat        — open direct human live chat',
@@ -182,13 +222,24 @@ export function TerminalOverlay({ locale }: { locale: Locale }) {
           ].join('\n')
         );
         return;
+      }
 
-      case 'whoami':
+      case 'whoami': {
+        const override = activeCustomMap.get('whoami');
+        if (override) {
+          const text =
+            locale === 'tr'
+              ? override.responseTr
+              : override.responseEn.trim() || override.responseTr;
+          appendLog('out', text);
+          return;
+        }
         appendLog(
           'out',
           `${SITE_CONFIG.name}\n${SITE_CONFIG.role[locale]}\n${SITE_CONFIG.location} · ${SITE_CONFIG.email}`
         );
         return;
+      }
 
       case 'ls':
         appendLog('out', PUBLIC_ROUTES.join('   '));
@@ -250,8 +301,18 @@ export function TerminalOverlay({ locale }: { locale: Locale }) {
         setOpen(false);
         return;
 
-      default:
+      default: {
+        const custom = activeCustomMap.get(cmd);
+        if (custom) {
+          const text =
+            locale === 'tr'
+              ? custom.responseTr
+              : custom.responseEn.trim() || custom.responseTr;
+          appendLog('out', text);
+          return;
+        }
         appendLog('err', dict.unknownCommand);
+      }
     }
   };
 
@@ -270,7 +331,9 @@ export function TerminalOverlay({ locale }: { locale: Locale }) {
       return;
     }
 
-    const match = COMMANDS.find((cmd) => cmd.startsWith(trimmed.toLowerCase()));
+    const match = availableCommands.find((cmd) =>
+      cmd.startsWith(trimmed.toLowerCase())
+    );
     if (match) {
       setInput(match);
     }

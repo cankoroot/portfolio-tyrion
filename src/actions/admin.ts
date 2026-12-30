@@ -15,8 +15,17 @@ import {
   adminPostSchema,
   adminProjectSchema,
   architectureGraphSchema,
+  compactNowSchema,
+  sideQuestSchema,
+  siteCopyAndAvatarSchema,
   siteNowSchema,
+  siteQuoteSchema,
+  terminalCommandsSchema,
 } from '@/lib/validations';
+import {
+  DEFAULT_SITE_CONFIG,
+  sanitizeCopyOverrides,
+} from '@/lib/default-site-config';
 import type { AdminActionResult, MessageStatus } from '@/types/content';
 
 const uuidSchema = z.uuid();
@@ -28,14 +37,25 @@ async function isSameOriginHeaders(): Promise<boolean> {
     return false;
   }
 
-  const host = (
-    hdrs.get('x-forwarded-host')?.split(',')[0] ??
-    hdrs.get('host') ??
-    ''
-  )
-    .trim()
-    .toLowerCase();
-  if (!host) {
+  const directHost = hdrs.get('host')?.trim().toLowerCase() ?? '';
+  const forwardedHost =
+    hdrs.get('x-forwarded-host')?.split(',')[0]?.trim().toLowerCase() ?? '';
+  let configuredHost = '';
+  const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (rawSiteUrl) {
+    try {
+      configuredHost = new URL(rawSiteUrl).host.toLowerCase();
+    } catch {
+      configuredHost = '';
+    }
+  }
+  const allowedHosts = new Set<string>();
+  if (directHost) allowedHosts.add(directHost);
+  if (configuredHost) allowedHosts.add(configuredHost);
+  if (forwardedHost && (forwardedHost === directHost || forwardedHost === configuredHost)) {
+    allowedHosts.add(forwardedHost);
+  }
+  if (allowedHosts.size === 0) {
     return false;
   }
 
@@ -50,7 +70,7 @@ async function isSameOriginHeaders(): Promise<boolean> {
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
       return false;
     }
-    return parsed.host.toLowerCase() === host;
+    return allowedHosts.has(parsed.host.toLowerCase());
   } catch {
     return false;
   }
@@ -96,6 +116,8 @@ function revalidatePublicSite(opts?: {
     '/en/blog',
     '/tr/gunluk',
     '/en/gunluk',
+    '/tr/iletisim',
+    '/en/iletisim',
     '/sitemap.xml',
     '/rss.xml',
     '/admin',
@@ -103,7 +125,13 @@ function revalidatePublicSite(opts?: {
     '/admin/yazilar',
     '/admin/gunluk',
     '/admin/mesajlar',
+    '/admin/metinler',
+    '/admin/eglence',
   ];
+
+  // Revalidate locale layouts so Footer, TerminalOverlay, and LanguageProvider update immediately.
+  revalidatePath('/tr', 'layout');
+  revalidatePath('/en', 'layout');
 
   for (const p of staticPaths) {
     revalidatePath(p);
@@ -208,6 +236,11 @@ export async function saveProjectAction(
     status: d.status,
     architectureGraph: parsedGraph ? JSON.parse(JSON.stringify(parsedGraph)) : null,
     playgroundPreset: d.playgroundPreset,
+    whyIBuiltItTr: d.whyIBuiltItTr,
+    whyIBuiltItEn: d.whyIBuiltItTr ? d.whyIBuiltItEn || d.whyIBuiltItTr : d.whyIBuiltItEn,
+    stickerEnabled: d.stickerEnabled,
+    stickerText: d.stickerText,
+    stickerColor: d.stickerColor,
     featured: d.featured,
     published: d.published,
     sortOrder: d.sortOrder,
@@ -636,6 +669,376 @@ export async function deleteContactMessageAction(
     return { ok: true, status: 200 };
   } catch {
     return { ok: false, status: 500, error: 'Mesaj kalıcı olarak silinemedi.' };
+  }
+}
+
+export async function saveSiteCopyAndAvatarAction(
+  rawInput: unknown
+): Promise<AdminActionResult> {
+  const gate = await verifyAdminAndOrigin();
+  if (!gate.ok) return gate;
+
+  const prisma = getPrismaClient();
+  if (!prisma) {
+    return { ok: false, status: 500, error: 'Database unavailable.' };
+  }
+
+  const parsed = siteCopyAndAvatarSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, status: 400, error: firstZodIssue(parsed.error) };
+  }
+
+  const d = parsed.data;
+  const cleanOverrides = sanitizeCopyOverrides(d.copyOverrides);
+  const tooltipTr =
+    d.avatarTooltipTr.trim() || DEFAULT_SITE_CONFIG.avatar.tooltipTr;
+  const tooltipEn =
+    d.avatarTooltipEn.trim() || tooltipTr;
+
+  try {
+    await prisma.siteConfig.upsert({
+      where: { slug: 'default' },
+      update: {
+        copyOverrides: JSON.parse(JSON.stringify(cleanOverrides)),
+        avatarPath: d.avatarPath,
+        avatarTooltipTr: tooltipTr,
+        avatarTooltipEn: tooltipEn,
+      },
+      create: {
+        slug: 'default',
+        copyOverrides: JSON.parse(JSON.stringify(cleanOverrides)),
+        showNowWidget: DEFAULT_SITE_CONFIG.showNowWidget,
+        nowLocationTr: DEFAULT_SITE_CONFIG.compactNow.locationTr,
+        nowLocationEn: DEFAULT_SITE_CONFIG.compactNow.locationEn,
+        nowFocusTr: DEFAULT_SITE_CONFIG.compactNow.focusTr,
+        nowFocusEn: DEFAULT_SITE_CONFIG.compactNow.focusEn,
+        nowEnergyTr: DEFAULT_SITE_CONFIG.compactNow.energyTr,
+        nowEnergyEn: DEFAULT_SITE_CONFIG.compactNow.energyEn,
+        nowGameTr: DEFAULT_SITE_CONFIG.compactNow.gameTr,
+        nowGameEn: DEFAULT_SITE_CONFIG.compactNow.gameEn,
+        avatarPath: d.avatarPath,
+        avatarTooltipTr: tooltipTr,
+        avatarTooltipEn: tooltipEn,
+        terminalCommands: JSON.parse(
+          JSON.stringify(DEFAULT_SITE_CONFIG.terminalCommands)
+        ),
+      },
+    });
+    revalidatePublicSite();
+    return { ok: true, status: 200 };
+  } catch {
+    return { ok: false, status: 500, error: 'Metin ve avatar ayarları kaydedilemedi.' };
+  }
+}
+
+export async function saveCompactNowAction(
+  rawInput: unknown
+): Promise<AdminActionResult> {
+  const gate = await verifyAdminAndOrigin();
+  if (!gate.ok) return gate;
+
+  const prisma = getPrismaClient();
+  if (!prisma) {
+    return { ok: false, status: 500, error: 'Database unavailable.' };
+  }
+
+  const parsed = compactNowSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, status: 400, error: firstZodIssue(parsed.error) };
+  }
+
+  const d = parsed.data;
+  const nowData = {
+    showNowWidget: d.showNowWidget,
+    nowLocationTr: d.nowLocationTr,
+    nowLocationEn: d.nowLocationEn || d.nowLocationTr,
+    nowFocusTr: d.nowFocusTr,
+    nowFocusEn: d.nowFocusEn || d.nowFocusTr,
+    nowEnergyTr: d.nowEnergyTr,
+    nowEnergyEn: d.nowEnergyEn || d.nowEnergyTr,
+    nowGameTr: d.nowGameTr,
+    nowGameEn: d.nowGameEn || d.nowGameTr,
+  };
+
+  try {
+    await prisma.siteConfig.upsert({
+      where: { slug: 'default' },
+      update: nowData,
+      create: {
+        slug: 'default',
+        copyOverrides: {},
+        ...nowData,
+        avatarPath: DEFAULT_SITE_CONFIG.avatar.path,
+        avatarTooltipTr: DEFAULT_SITE_CONFIG.avatar.tooltipTr,
+        avatarTooltipEn: DEFAULT_SITE_CONFIG.avatar.tooltipEn,
+        terminalCommands: JSON.parse(
+          JSON.stringify(DEFAULT_SITE_CONFIG.terminalCommands)
+        ),
+      },
+    });
+    revalidatePublicSite();
+    return { ok: true, status: 200 };
+  } catch {
+    return { ok: false, status: 500, error: 'Kompakt Şu An şeridi güncellenemedi.' };
+  }
+}
+
+export async function saveTerminalCommandsAction(
+  rawInput: unknown
+): Promise<AdminActionResult> {
+  const gate = await verifyAdminAndOrigin();
+  if (!gate.ok) return gate;
+
+  const prisma = getPrismaClient();
+  if (!prisma) {
+    return { ok: false, status: 500, error: 'Database unavailable.' };
+  }
+
+  const parsed = terminalCommandsSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, status: 400, error: firstZodIssue(parsed.error) };
+  }
+
+  const normalized = parsed.data.map((item) => ({
+    command: item.command,
+    descriptionTr: item.descriptionTr,
+    descriptionEn: item.descriptionEn || item.descriptionTr,
+    responseTr: item.responseTr,
+    responseEn: item.responseEn || item.responseTr,
+    enabled: item.enabled,
+  }));
+
+  try {
+    await prisma.siteConfig.upsert({
+      where: { slug: 'default' },
+      update: {
+        terminalCommands: JSON.parse(JSON.stringify(normalized)),
+      },
+      create: {
+        slug: 'default',
+        copyOverrides: {},
+        showNowWidget: DEFAULT_SITE_CONFIG.showNowWidget,
+        nowLocationTr: DEFAULT_SITE_CONFIG.compactNow.locationTr,
+        nowLocationEn: DEFAULT_SITE_CONFIG.compactNow.locationEn,
+        nowFocusTr: DEFAULT_SITE_CONFIG.compactNow.focusTr,
+        nowFocusEn: DEFAULT_SITE_CONFIG.compactNow.focusEn,
+        nowEnergyTr: DEFAULT_SITE_CONFIG.compactNow.energyTr,
+        nowEnergyEn: DEFAULT_SITE_CONFIG.compactNow.energyEn,
+        nowGameTr: DEFAULT_SITE_CONFIG.compactNow.gameTr,
+        nowGameEn: DEFAULT_SITE_CONFIG.compactNow.gameEn,
+        avatarPath: DEFAULT_SITE_CONFIG.avatar.path,
+        avatarTooltipTr: DEFAULT_SITE_CONFIG.avatar.tooltipTr,
+        avatarTooltipEn: DEFAULT_SITE_CONFIG.avatar.tooltipEn,
+        terminalCommands: JSON.parse(JSON.stringify(normalized)),
+      },
+    });
+    revalidatePublicSite();
+    return { ok: true, status: 200 };
+  } catch {
+    return { ok: false, status: 500, error: 'Terminal komutları kaydedilemedi.' };
+  }
+}
+
+export async function saveQuoteAction(
+  rawInput: unknown
+): Promise<AdminActionResult<{ id: string }>> {
+  const gate = await verifyAdminAndOrigin();
+  if (!gate.ok) return gate;
+
+  const prisma = getPrismaClient();
+  if (!prisma) {
+    return { ok: false, status: 500, error: 'Database unavailable.' };
+  }
+
+  const parsed = siteQuoteSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, status: 400, error: firstZodIssue(parsed.error) };
+  }
+
+  const d = parsed.data;
+  const data = {
+    textTr: d.textTr,
+    textEn: d.textEn || d.textTr,
+    author: d.author,
+    active: d.active,
+    sortOrder: d.sortOrder,
+  };
+
+  try {
+    const saved = d.id
+      ? await prisma.siteQuote.update({
+          where: { id: d.id },
+          data,
+          select: { id: true },
+        })
+      : await prisma.siteQuote.create({
+          data,
+          select: { id: true },
+        });
+    revalidatePublicSite();
+    return { ok: true, status: 200, data: saved };
+  } catch {
+    return { ok: false, status: 500, error: 'Söz kaydedilemedi.' };
+  }
+}
+
+export async function deleteQuoteAction(
+  id: string
+): Promise<AdminActionResult> {
+  const gate = await verifyAdminAndOrigin();
+  if (!gate.ok) return gate;
+
+  if (!uuidSchema.safeParse(id).success) {
+    return { ok: false, status: 400, error: 'Geçersiz söz ID.' };
+  }
+
+  const prisma = getPrismaClient();
+  if (!prisma) {
+    return { ok: false, status: 500, error: 'Database unavailable.' };
+  }
+
+  try {
+    await prisma.siteQuote.delete({ where: { id } });
+    revalidatePublicSite();
+    return { ok: true, status: 200 };
+  } catch {
+    return { ok: false, status: 500, error: 'Söz silinemedi.' };
+  }
+}
+
+export async function toggleQuoteActiveAction(
+  id: string,
+  active: boolean
+): Promise<AdminActionResult> {
+  const gate = await verifyAdminAndOrigin();
+  if (!gate.ok) return gate;
+
+  if (!uuidSchema.safeParse(id).success || typeof active !== 'boolean') {
+    return { ok: false, status: 400, error: 'Geçersiz parametre.' };
+  }
+
+  const prisma = getPrismaClient();
+  if (!prisma) {
+    return { ok: false, status: 500, error: 'Database unavailable.' };
+  }
+
+  try {
+    await prisma.siteQuote.update({
+      where: { id },
+      data: { active },
+    });
+    revalidatePublicSite();
+    return { ok: true, status: 200 };
+  } catch {
+    return { ok: false, status: 500, error: 'Söz durumu güncellenemedi.' };
+  }
+}
+
+export async function saveSideQuestAction(
+  rawInput: unknown
+): Promise<AdminActionResult<{ id: string; slug: string }>> {
+  const gate = await verifyAdminAndOrigin();
+  if (!gate.ok) return gate;
+
+  const prisma = getPrismaClient();
+  if (!prisma) {
+    return { ok: false, status: 500, error: 'Database unavailable.' };
+  }
+
+  const parsed = sideQuestSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, status: 400, error: firstZodIssue(parsed.error) };
+  }
+
+  const d = parsed.data;
+  const data = {
+    slug: d.slug,
+    titleTr: d.titleTr,
+    titleEn: d.titleEn || d.titleTr,
+    summaryTr: d.summaryTr,
+    summaryEn: d.summaryEn || d.summaryTr,
+    kind: d.kind,
+    badge: d.badge,
+    techStack: d.techStack,
+    linkUrl: d.linkUrl,
+    published: d.published,
+    sortOrder: d.sortOrder,
+  };
+
+  try {
+    const saved = d.id
+      ? await prisma.sideQuest.update({
+          where: { id: d.id },
+          data,
+          select: { id: true, slug: true },
+        })
+      : await prisma.sideQuest.create({
+          data,
+          select: { id: true, slug: true },
+        });
+    revalidatePublicSite();
+    return { ok: true, status: 200, data: saved };
+  } catch (err) {
+    if (isUniqueConstraintError(err)) {
+      return {
+        ok: false,
+        status: 400,
+        error: 'Bu slug başka bir yan görevde zaten kullanılıyor.',
+      };
+    }
+    return { ok: false, status: 500, error: 'Yan görev kaydedilemedi.' };
+  }
+}
+
+export async function deleteSideQuestAction(
+  id: string
+): Promise<AdminActionResult> {
+  const gate = await verifyAdminAndOrigin();
+  if (!gate.ok) return gate;
+
+  if (!uuidSchema.safeParse(id).success) {
+    return { ok: false, status: 400, error: 'Geçersiz yan görev ID.' };
+  }
+
+  const prisma = getPrismaClient();
+  if (!prisma) {
+    return { ok: false, status: 500, error: 'Database unavailable.' };
+  }
+
+  try {
+    await prisma.sideQuest.delete({ where: { id } });
+    revalidatePublicSite();
+    return { ok: true, status: 200 };
+  } catch {
+    return { ok: false, status: 500, error: 'Yan görev silinemedi.' };
+  }
+}
+
+export async function toggleSideQuestPublishedAction(
+  id: string,
+  published: boolean
+): Promise<AdminActionResult> {
+  const gate = await verifyAdminAndOrigin();
+  if (!gate.ok) return gate;
+
+  if (!uuidSchema.safeParse(id).success || typeof published !== 'boolean') {
+    return { ok: false, status: 400, error: 'Geçersiz parametre.' };
+  }
+
+  const prisma = getPrismaClient();
+  if (!prisma) {
+    return { ok: false, status: 500, error: 'Database unavailable.' };
+  }
+
+  try {
+    await prisma.sideQuest.update({
+      where: { id },
+      data: { published },
+    });
+    revalidatePublicSite();
+    return { ok: true, status: 200 };
+  } catch {
+    return { ok: false, status: 500, error: 'Yayın durumu güncellenemedi.' };
   }
 }
 

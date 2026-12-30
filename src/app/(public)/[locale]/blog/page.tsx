@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BlogArchiveClient } from '@/components/blog/BlogArchiveClient';
 import { SectionHeader } from '@/components/ui/section-header';
-import { getDictionary, isValidLocale } from '@/lib/i18n';
-import { getPosts } from '@/lib/repositories';
+import { isValidLocale, mergeDictionary } from '@/lib/i18n';
+import { getPosts, getSiteConfig } from '@/lib/repositories';
 import { buildPageMetadata } from '@/lib/seo';
 
 export async function generateMetadata({
@@ -14,7 +14,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   if (!isValidLocale(locale)) return {};
-  const dict = getDictionary(locale).blog;
+  const siteConfig = await getSiteConfig();
+  const dict = mergeDictionary(locale, siteConfig.copyOverrides).blog;
   return buildPageMetadata({
     locale,
     path: '/blog',
@@ -33,8 +34,11 @@ export default async function BlogPage({
     notFound();
   }
 
-  const dict = getDictionary(locale).blog;
-  const posts = await getPosts(locale);
+  const [posts, siteConfig] = await Promise.all([
+    getPosts(locale),
+    getSiteConfig(),
+  ]);
+  const dict = mergeDictionary(locale, siteConfig.copyOverrides).blog;
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-28 pt-28 sm:px-6 sm:pt-32 lg:px-8">

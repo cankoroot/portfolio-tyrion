@@ -96,7 +96,7 @@ const LEGAL_CONTENT: Record<
         heading: '5651 / 5846 FSEK Telif, Kaynak Atfı ve Sorumluluk Reddi',
         paragraphs: [
           'Sitede yer alan özgün teknik makaleler, mimari diyagramlar ve proje görselleri 5846 sayılı Fikir ve Sanat Eserleri Kanunu (FSEK) kapsamında korunmaktadır ve tüm hakları saklıdır; teknik yazı ve proje notları içindeki kısa kod parçaları ise MIT lisansı altında "olduğu gibi" (AS-IS) sunulur. Haber özeti (NEWS) türündeki kayıtlar kaynak adı ve doğrudan birincil dış bağlantısıyla atıf verilerek özgün biçimde özetlenir (FSEK m.35/m.36 sınırları içinde). Üçüncü taraf marka ve ürün adları ilgili hak sahiplerine aittir.',
-          'Bu sitede paylaşılan tüm içerik, değerlendirme ve kod örnekleri kişisel mühendislik görüşlerini yansıtır; yalnızca bilgilendirme amaçlıdır ve "olduğu gibi" (AS-IS) sunulur. Yatırım, hukuki veya tıbbi tavsiye niteliği taşımaz; doğrudan veya dolaylı kullanım kaynaklı zararlardan sorumluluk kabul edilmez.',
+          'Bu sitede paylaşılan tüm içerik, değerlendirme ve kod örnekleri kişisel mühendislik görüşlerini yansıtır; yalnızca bilgilendirme amaçlıdır ve "olduğu gibi" (AS-IS) sunulur. Yatırım, hukuki veya tıbbi tavsiye niteliği taşımaz; doğrudan veya dolaylı kullanım kaynaklı zararlardan sorumluluk kabul edilmez. Yan Görevler (Side Quests) altında listelenen oyun sunucusu scriptleri ve mod denemeleri bağımsız hobi çalışmalarıdır; adı geçen üçüncü taraf oyun yayıncılarıyla resmi bir bağlantısı yoktur ve AS-IS sunulur.',
           `5651 sayılı Kanun ve 5846 sayılı FSEK kapsamında telif veya içerik kaldırma (Uyar-Kaldır) bildirimleriniz için ${SITE_CONFIG.email} adresine ilgili URL, hak sahipliği bilgisi ve gerekçenizle birlikte ulaşabilirsiniz.`,
         ],
       },
@@ -173,7 +173,7 @@ const LEGAL_CONTENT: Record<
         heading: '5651 / 5846 FSEK Copyright, Attribution & Disclaimer',
         paragraphs: [
           'Original engineering articles, architectural diagrams, and project visuals are protected under Law No. 5846 (FSEK) with all rights reserved, whereas short code snippets embedded inside technical articles and project notes are provided under the MIT license "as is" (AS-IS). News briefs (NEWS) summarize announcements in original prose alongside explicit source names and outbound primary-source links (within FSEK Art. 35/36). Third-party trademarks belong to their respective owners.',
-          'All articles, commentary, and code snippets reflect personal engineering opinions, are provided "as is" (AS-IS) strictly for informational purposes, and do not constitute investment, legal, or medical advice. No liability is accepted for direct or indirect damages arising from their use.',
+          'All articles, commentary, and code snippets reflect personal engineering opinions, are provided "as is" (AS-IS) strictly for informational purposes, and do not constitute investment, legal, or medical advice. No liability is accepted for direct or indirect damages arising from their use. Hobby game server scripts and mod experiments listed under Side Quests are independent personal projects unaffiliated with third-party game publishers and provided AS-IS.',
           `For copyright or notice-and-takedown requests (Uyar-Kaldır) under Law No. 5651 and Law No. 5846 (FSEK), contact ${SITE_CONFIG.email} with the relevant URL, ownership proof, and explanation.`,
         ],
       },

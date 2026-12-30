@@ -1,8 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { getDictionary, type Dictionary } from '@/lib/i18n';
-import type { Locale } from '@/types/content';
+import { mergeDictionary, type Dictionary } from '@/lib/i18n';
+import type { CopyOverrides, Locale } from '@/types/content';
 
 interface LanguageContextValue {
   locale: Locale;
@@ -13,17 +13,19 @@ const LanguageContext = React.createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({
   locale,
+  copyOverrides,
   children,
 }: {
   locale: Locale;
+  copyOverrides?: CopyOverrides | null;
   children: React.ReactNode;
 }) {
   const value = React.useMemo<LanguageContextValue>(
     () => ({
       locale,
-      dict: getDictionary(locale),
+      dict: mergeDictionary(locale, copyOverrides),
     }),
-    [locale]
+    [locale, copyOverrides]
   );
 
   return (

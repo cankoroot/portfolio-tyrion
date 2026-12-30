@@ -23,15 +23,21 @@
     "eyebrow": "CARBON // 01 — ADANA / SAKARYA, TR",
     "titleLine1": "Hard geometry,",
     "titleLine2": "zero noise.",
-    "subtitle": "Measurable engineering across full-stack web and mobile. Unvarnished interfaces, deterministic data paths, and rapid prototypes built for production.",
+    "subtitle": "Full-stack code, midnight Docker builds, and the occasional historical mod or game server.",
     "primaryCta": "Open index",
     "secondaryCta": "Direct channel",
     "availabilityLabel": "Status",
     "scrollHint": "SCROLL ↓"
   },
+  "whoami": {
+    "eyebrow": "$ whoami",
+    "badge": "cankoroot",
+    "title": "Who am I?",
+    "body": "Hey, I'm Burak (cankoroot). I enjoy midnight Docker builds, full-stack web projects, and self-hosted VPS experiments. Away from code, I dive into history, tinker with game servers, and keep growing my own little digital playground."
+  },
   "about": {
     "eyebrow": "01 / Profile",
-    "title": "Engineering approach & background",
+    "title": "Who Is Burak?",
     "lead": "The quality of a software system is measured less by launch day than by how calmly it can be changed six months later.",
     "paragraphs": [
       "I study Front-End Software Development (Associate Degree, expected graduation: June 2027) at Sakarya University of Applied Sciences. I ship end-to-end products across TypeScript, React / Next.js, Flutter / Dart, Python, PostgreSQL, and RESTful APIs in agile workflows from MVP to production.",
@@ -133,7 +139,7 @@
   },
   "projects": {
     "eyebrow": "02 // SELECTED WORK",
-    "title": "Systems & products",
+    "title": "What I've Been Tinkering With",
     "description": "Schema decisions tested under load, measured latency budgets, and stripped-back operational interfaces.",
     "viewAll": "Full index",
     "allFilter": "All",
@@ -176,7 +182,8 @@
       "tradeoff": "TRADE-OFF"
     },
     "relatedPosts": "Related writing",
-    "relatedReleases": "Related releases"
+    "relatedReleases": "Related releases",
+    "whyIBuiltItLabel": "Why I built it"
   },
   "blog": {
     "eyebrow": "03 // WRITING & TELEGRAPH",
@@ -227,7 +234,7 @@
   },
   "contact": {
     "eyebrow": "05 / Contact",
-    "title": "Start a technical conversation",
+    "title": "Let's Talk Coffee or a Project",
     "description": "Reach out regarding architecture reviews, product builds, or engineering advisory using the form below or direct email.",
     "directEmailLabel": "Direct email",
     "locationLabel": "Location",
@@ -507,7 +514,28 @@
     "openProject": "View project",
     "progressLabel": "Progress",
     "sourceLabel": "Source",
-    "emptyValue": "Not set"
+    "emptyValue": "Not set",
+    "compactNow": {
+      "eyebrow": "NOW",
+      "location": "LOCATION",
+      "focus": "FOCUS",
+      "energy": "ENERGY",
+      "game": "GAME / HOBBY"
+    }
+  },
+  "sideQuests": {
+    "eyebrow": "FOR FUN // SIDE QUESTS",
+    "title": "Side Quests & Mod Sandbox",
+    "description": "Game server scripts, mod sandboxes, and small late-night experiments kept separate from commercial work.",
+    "emptyState": "No published side quests yet — check back after my next weekend experiment.",
+    "openLink": "Inspect",
+    "disclaimer": "Independent hobby scripts & mods; unaffiliated with the respective game publishers — provided AS-IS.",
+    "kinds": {
+      "GAME_SERVER": "Game Server",
+      "MOD": "Mod",
+      "SCRIPT": "Script",
+      "EXPERIMENT": "Experiment"
+    }
   },
   "bookmarks": {
     "save": "Save",

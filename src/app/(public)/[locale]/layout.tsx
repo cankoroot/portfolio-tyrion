@@ -18,8 +18,8 @@ import { Footer } from '@/components/layout/Footer';
 import { LocaleHtmlSync } from '@/components/layout/LocaleHtmlSync';
 import { Navbar } from '@/components/layout/Navbar';
 import { LanguageProvider } from '@/contexts/LanguageContext';
-import { getDictionary, isValidLocale, LOCALES } from '@/lib/i18n';
-import { getSearchIndex } from '@/lib/repositories';
+import { isValidLocale, LOCALES, mergeDictionary } from '@/lib/i18n';
+import { getQuotes, getSearchIndex, getSiteConfig } from '@/lib/repositories';
 import { SITE_CONFIG } from '@/lib/site-config';
 
 export function generateStaticParams() {
@@ -35,7 +35,8 @@ export async function generateMetadata({
   if (!isValidLocale(locale)) {
     return {};
   }
-  const dict = getDictionary(locale);
+  const siteConfig = await getSiteConfig();
+  const dict = mergeDictionary(locale, siteConfig.copyOverrides);
 
   return {
     title: {
@@ -65,11 +66,15 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const dict = getDictionary(locale);
-  const searchIndex = await getSearchIndex(locale);
+  const [siteConfig, quotes, searchIndex] = await Promise.all([
+    getSiteConfig(),
+    getQuotes(locale),
+    getSearchIndex(locale),
+  ]);
+  const dict = mergeDictionary(locale, siteConfig.copyOverrides);
 
   return (
-    <LanguageProvider locale={locale}>
+    <LanguageProvider locale={locale} copyOverrides={siteConfig.copyOverrides}>
       <LenisProvider>
         <MotionProvider>
           <LocaleHtmlSync locale={locale} />
@@ -88,7 +93,10 @@ export default async function LocaleLayout({
           <Navbar locale={locale} />
           <CommandPalette locale={locale} items={searchIndex} />
           <BookmarksDrawer locale={locale} />
-          <TerminalOverlay locale={locale} />
+          <TerminalOverlay
+            locale={locale}
+            customCommands={siteConfig.terminalCommands}
+          />
           <KeyboardShortcutsModal locale={locale} />
           <PerfHud locale={locale} />
           <MascotStageWrapper locale={locale} />
@@ -96,7 +104,7 @@ export default async function LocaleLayout({
             <main id="main-content" className="flex-1">
               {children}
             </main>
-            <Footer locale={locale} />
+            <Footer locale={locale} quotes={quotes} />
           </div>
         </MotionProvider>
       </LenisProvider>

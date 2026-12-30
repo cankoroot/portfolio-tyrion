@@ -5,8 +5,11 @@ import type {
   LocalizedChangelog,
   LocalizedPost,
   LocalizedProject,
+  LocalizedQuote,
+  LocalizedSideQuest,
   PostType,
   ProjectCategory,
+  SiteConfigData,
   SiteNowData,
 } from '@/types/content';
 
@@ -44,5 +47,8 @@ export interface ContentRepository {
     options?: ChangelogQueryOptions
   ): Promise<LocalizedChangelog[]>;
   getSiteNow(): Promise<SiteNowData | null>;
+  getSiteConfig(): Promise<SiteConfigData>;
+  getQuotes(locale: Locale): Promise<LocalizedQuote[]>;
+  getSideQuests(locale: Locale): Promise<LocalizedSideQuest[]>;
   createContactMessage(input: ContactMessageInput): Promise<{ id: string }>;
 }

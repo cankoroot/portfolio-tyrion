@@ -9,10 +9,12 @@ import { BookmarkButton } from '@/components/ui/BookmarkButton';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { HardwareModule } from '@/components/ui/hardware-module';
-import { getDictionary, localizeHref } from '@/lib/i18n';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { localizeHref } from '@/lib/i18n';
 import { cn, safeMediaPath } from '@/lib/utils';
 import type { Locale, LocalizedProject, ProjectCategory } from '@/types/content';
 import { ProjectIndexPortal } from './ProjectIndexPortal';
+import { ProjectSticker } from './ProjectSticker';
 
 const CATEGORIES: Array<ProjectCategory | 'ALL'> = [
   'ALL',
@@ -49,7 +51,7 @@ export function ProjectArchiveClient({
   const [focusedId, setFocusedId] = React.useState<string | null>(
     projects[0]?.id ?? null
   );
-  const dict = getDictionary(locale).projects;
+  const dict = useLanguage().dict.projects;
 
   const updateQuery = React.useCallback(
     (nextCategory: ProjectCategory | 'ALL', nextView: 'index' | 'split') => {
@@ -242,15 +244,34 @@ export function ProjectArchiveClient({
                 </div>
 
                 <div>
-                  <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] text-[#f0ede6] uppercase">
-                    {activeSplitProject.title}
-                  </h2>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] text-[#f0ede6] uppercase">
+                      {activeSplitProject.title}
+                    </h2>
+                    {activeSplitProject.stickerEnabled &&
+                    activeSplitProject.stickerText ? (
+                      <ProjectSticker
+                        text={activeSplitProject.stickerText}
+                        color={activeSplitProject.stickerColor}
+                      />
+                    ) : null}
+                  </div>
                   <p className="mt-2 text-sm leading-relaxed text-[#f0ede6]/85">
                     {activeSplitProject.tagline}
                   </p>
                   <p className="mt-2 text-sm leading-relaxed text-[#8a8984]">
                     {activeSplitProject.summary}
                   </p>
+                  {activeSplitProject.whyIBuiltIt ? (
+                    <div className="mt-4 border-l-2 border-[#ff4d00]/70 bg-[#0a0b0c]/60 px-3 py-2">
+                      <p className="font-mono text-[9px] tracking-[0.14em] text-[#ff4d00] uppercase">
+                        {`// ${dict.whyIBuiltItLabel}`}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#f0ede6]/85">
+                        {activeSplitProject.whyIBuiltIt}
+                      </p>
+                    </div>
+                  ) : null}
                 </div>
 
                 {activeSplitProject.metrics.length > 0 ? (

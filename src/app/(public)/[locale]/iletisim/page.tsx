@@ -8,7 +8,8 @@ import { ContactSocialBand } from '@/components/contact/ContactSocialBand';
 import { SkillsMatrix } from '@/components/contact/SkillsMatrix';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import { SectionHeader } from '@/components/ui/section-header';
-import { getDictionary, isValidLocale } from '@/lib/i18n';
+import { isValidLocale, mergeDictionary } from '@/lib/i18n';
+import { getSiteConfig } from '@/lib/repositories';
 import { buildPageMetadata } from '@/lib/seo';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { safeExternalUrl } from '@/lib/utils';
@@ -20,7 +21,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   if (!isValidLocale(locale)) return {};
-  const dict = getDictionary(locale).contact;
+  const siteConfig = await getSiteConfig();
+  const dict = mergeDictionary(locale, siteConfig.copyOverrides).contact;
   return buildPageMetadata({
     locale,
     path: '/iletisim',
@@ -39,7 +41,8 @@ export default async function ContactPage({
     notFound();
   }
 
-  const dict = getDictionary(locale).contact;
+  const siteConfig = await getSiteConfig();
+  const dict = mergeDictionary(locale, siteConfig.copyOverrides).contact;
   const socialLinks = [
     { label: 'GitHub', url: safeExternalUrl(SITE_CONFIG.social.github) },
     { label: 'LinkedIn', url: safeExternalUrl(SITE_CONFIG.social.linkedin) },

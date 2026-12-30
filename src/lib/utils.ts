@@ -94,6 +94,11 @@ const TURKISH_CHAR_MAP: Record<string, string> = {
 };
 
 const SAFE_LOCAL_PROJECT_IMAGE = /^\/projects\/[a-z0-9-]+\.(png|jpe?g|webp|avif)$/i;
+const SAFE_LOCAL_AVATAR_IMAGE =
+  /^\/(?:avatar\.(?:png|jpe?g|webp|avif)|avatar\/[a-z0-9_-]+\.(?:png|jpe?g|webp|avif))$/i;
+const SAFE_RASTER_PATH_EXT = /\.(png|jpe?g|webp|avif)$/i;
+const PRIVATE_OR_LOCAL_HOST =
+  /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|169\.254\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+|\[?::1\]?|\[?fe80:.*|.*\.local|.*\.internal)$/i;
 
 export function safeMediaPath(url: string | null | undefined): string | null {
   if (typeof url !== 'string') {
@@ -105,7 +110,7 @@ export function safeMediaPath(url: string | null | undefined): string | null {
     !trimmed ||
     trimmed.includes('..') ||
     trimmed.includes('\\') ||
-    /%2e|%2f|%5c/i.test(trimmed) ||
+    /%25|%2e|%2f|%5c/i.test(trimmed) ||
     /[\u0000-\u001f\u007f]/.test(trimmed)
   ) {
     return null;
@@ -122,8 +127,84 @@ export function safeMediaPath(url: string | null | undefined): string | null {
 
   try {
     const parsed = new URL(external);
-    // Reject plain HTTP (mixed content) and SVG/SVGZ (scriptable image format) for remote covers.
-    if (parsed.protocol !== 'https:' || /\.svgz?$/i.test(parsed.pathname)) {
+    if (
+      parsed.protocol !== 'https:' ||
+      PRIVATE_OR_LOCAL_HOST.test(parsed.hostname)
+    ) {
+      return null;
+    }
+    let decodedPath = parsed.pathname;
+    try {
+      decodedPath = decodeURIComponent(decodedPath);
+      if (/%[0-9a-f]{2}/i.test(decodedPath)) {
+        decodedPath = decodeURIComponent(decodedPath);
+      }
+    } catch {
+      return null;
+    }
+    if (
+      decodedPath.includes('..') ||
+      decodedPath.includes('\\') ||
+      /\.svgz?$/i.test(parsed.pathname) ||
+      /\.svgz?$/i.test(decodedPath)
+    ) {
+      return null;
+    }
+    return external;
+  } catch {
+    return null;
+  }
+}
+
+export function safeAvatarPath(url: string | null | undefined): string | null {
+  if (typeof url !== 'string') {
+    return null;
+  }
+
+  const trimmed = url.trim();
+  if (
+    !trimmed ||
+    trimmed.includes('..') ||
+    trimmed.includes('\\') ||
+    /%25|%2e|%2f|%5c/i.test(trimmed) ||
+    /[\u0000-\u001f\u007f]/.test(trimmed)
+  ) {
+    return null;
+  }
+
+  if (SAFE_LOCAL_AVATAR_IMAGE.test(trimmed) || SAFE_LOCAL_PROJECT_IMAGE.test(trimmed)) {
+    return trimmed;
+  }
+
+  const external = safeExternalUrl(trimmed);
+  if (!external) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(external);
+    if (
+      parsed.protocol !== 'https:' ||
+      PRIVATE_OR_LOCAL_HOST.test(parsed.hostname)
+    ) {
+      return null;
+    }
+    let decodedPath = parsed.pathname;
+    try {
+      decodedPath = decodeURIComponent(decodedPath);
+      if (/%[0-9a-f]{2}/i.test(decodedPath)) {
+        decodedPath = decodeURIComponent(decodedPath);
+      }
+    } catch {
+      return null;
+    }
+    if (
+      decodedPath.includes('..') ||
+      decodedPath.includes('\\') ||
+      /\.svgz?$/i.test(parsed.pathname) ||
+      /\.svgz?$/i.test(decodedPath) ||
+      !SAFE_RASTER_PATH_EXT.test(decodedPath)
+    ) {
       return null;
     }
     return external;

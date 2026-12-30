@@ -3,6 +3,7 @@ import { Database, Lock } from 'lucide-react';
 import {
   AdminChangelogClient,
   type AdminChangelogRow,
+  type AdminCompactNowRow,
   type AdminSiteNowRow,
 } from '@/components/admin/AdminChangelogClient';
 import { AdminShell } from '@/components/admin/AdminShell';
@@ -10,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import nowFallback from '@/data/now.json';
 import { getAdminAuthContext } from '@/lib/admin-auth';
+import { DEFAULT_SITE_CONFIG } from '@/lib/default-site-config';
 import { formatSafeDbError, getPrismaClient } from '@/lib/db';
 import type { SiteNowStatusMode } from '@/types/content';
 
@@ -82,12 +84,14 @@ export default async function AdminChangelogPage() {
   }
 
   let siteNow: Awaited<ReturnType<typeof prisma.siteNow.findUnique>> = null;
+  let siteConfig: Awaited<ReturnType<typeof prisma.siteConfig.findUnique>> = null;
   let changelogs: Awaited<ReturnType<typeof prisma.changelog.findMany>> = [];
   let dbFailed = false;
 
   try {
-    [siteNow, changelogs] = await Promise.all([
+    [siteNow, siteConfig, changelogs] = await Promise.all([
       prisma.siteNow.findUnique({ where: { slug: 'default' } }),
+      prisma.siteConfig.findUnique({ where: { slug: 'default' } }),
       prisma.changelog.findMany({ orderBy: { releasedAt: 'desc' } }),
     ]);
   } catch (err) {
@@ -190,6 +194,30 @@ export default async function AdminChangelogPage() {
     releasedAt: row.releasedAt.toISOString(),
   }));
 
+  const initialCompactNow: AdminCompactNowRow = siteConfig
+    ? {
+        showNowWidget: siteConfig.showNowWidget,
+        nowLocationTr: siteConfig.nowLocationTr,
+        nowLocationEn: siteConfig.nowLocationEn,
+        nowFocusTr: siteConfig.nowFocusTr,
+        nowFocusEn: siteConfig.nowFocusEn,
+        nowEnergyTr: siteConfig.nowEnergyTr,
+        nowEnergyEn: siteConfig.nowEnergyEn,
+        nowGameTr: siteConfig.nowGameTr,
+        nowGameEn: siteConfig.nowGameEn,
+      }
+    : {
+        showNowWidget: DEFAULT_SITE_CONFIG.showNowWidget,
+        nowLocationTr: DEFAULT_SITE_CONFIG.compactNow.locationTr,
+        nowLocationEn: DEFAULT_SITE_CONFIG.compactNow.locationEn,
+        nowFocusTr: DEFAULT_SITE_CONFIG.compactNow.focusTr,
+        nowFocusEn: DEFAULT_SITE_CONFIG.compactNow.focusEn,
+        nowEnergyTr: DEFAULT_SITE_CONFIG.compactNow.energyTr,
+        nowEnergyEn: DEFAULT_SITE_CONFIG.compactNow.energyEn,
+        nowGameTr: DEFAULT_SITE_CONFIG.compactNow.gameTr,
+        nowGameEn: DEFAULT_SITE_CONFIG.compactNow.gameEn,
+      };
+
   return (
     <AdminShell
       activePath="/admin/gunluk"
@@ -197,6 +225,7 @@ export default async function AdminChangelogPage() {
       adminEmail={auth.email}
     >
       <AdminChangelogClient
+        initialCompactNow={initialCompactNow}
         initialSiteNow={initialSiteNow}
         initialChangelogs={initialChangelogs}
       />

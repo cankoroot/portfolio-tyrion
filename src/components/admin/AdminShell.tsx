@@ -4,11 +4,13 @@ import {
   BarChart3,
   BookOpen,
   Code2,
+  Gamepad2,
   History,
   LayoutDashboard,
   LogOut,
   Mail,
   MessageSquare,
+  Type,
 } from 'lucide-react';
 import { signOutAdminAction } from '@/actions/admin';
 import { SITE_CONFIG } from '@/lib/site-config';
@@ -27,7 +29,14 @@ const NAV_GROUPS = [
     items: [
       { href: '/admin/projeler', label: 'Projeler', icon: Code2 },
       { href: '/admin/yazilar', label: 'Yazılar', icon: BookOpen },
-      { href: '/admin/gunluk', label: 'Now & Günlük', icon: History },
+      { href: '/admin/gunluk', label: 'Durum / Now & Günlük', icon: History },
+    ],
+  },
+  {
+    label: 'Kişiselleştirme',
+    items: [
+      { href: '/admin/metinler', label: 'Metinler / Copy', icon: Type },
+      { href: '/admin/eglence', label: 'Sözler & Side Quests', icon: Gamepad2 },
     ],
   },
   {

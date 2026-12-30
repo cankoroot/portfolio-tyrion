@@ -7,6 +7,9 @@ import { KineticTicker } from '@/components/animations/KineticTicker';
 import { Magnetic } from '@/components/animations/Magnetic';
 import { MaskedText } from '@/components/animations/MaskedText';
 import { Reveal } from '@/components/animations/Reveal';
+import { CompactNowStrip } from '@/components/home/CompactNowStrip';
+import { SideQuestsSection } from '@/components/home/SideQuestsSection';
+import { WhoamiSection } from '@/components/home/WhoamiSection';
 import { ProjectIndexPortal } from '@/components/projects/ProjectIndexPortal';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { Badge } from '@/components/ui/badge';
@@ -14,8 +17,15 @@ import { Button } from '@/components/ui/button';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import { NowWidget } from '@/components/ui/NowWidget';
 import { SectionHeader } from '@/components/ui/section-header';
-import { getDictionary, isValidLocale, localizeHref } from '@/lib/i18n';
-import { getChangelogs, getPosts, getProjects, getSiteNow } from '@/lib/repositories';
+import { isValidLocale, localizeHref, mergeDictionary } from '@/lib/i18n';
+import {
+  getChangelogs,
+  getPosts,
+  getProjects,
+  getSideQuests,
+  getSiteConfig,
+  getSiteNow,
+} from '@/lib/repositories';
 import { buildPageMetadata } from '@/lib/seo';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { formatDate, safeExternalUrl } from '@/lib/utils';
@@ -27,7 +37,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   if (!isValidLocale(locale)) return {};
-  const meta = getDictionary(locale).meta;
+  const siteConfig = await getSiteConfig();
+  const meta = mergeDictionary(locale, siteConfig.copyOverrides).meta;
   return buildPageMetadata({
     locale,
     path: '',
@@ -46,13 +57,16 @@ export default async function HomePage({
     notFound();
   }
 
-  const dict = getDictionary(locale);
-  const [projects, posts, changelogs, siteNow] = await Promise.all([
-    getProjects(locale, undefined, false, 4),
-    getPosts(locale, undefined, undefined, false, 5),
-    getChangelogs(locale, undefined, 4),
-    getSiteNow(),
-  ]);
+  const [projects, posts, changelogs, siteNow, siteConfig, sideQuests] =
+    await Promise.all([
+      getProjects(locale, undefined, false, 4),
+      getPosts(locale, undefined, undefined, false, 5),
+      getChangelogs(locale, undefined, 4),
+      getSiteNow(),
+      getSiteConfig(),
+      getSideQuests(locale),
+    ]);
+  const dict = mergeDictionary(locale, siteConfig.copyOverrides);
 
   const leadPost = posts.find((post) => post.featured) ?? posts[0] ?? null;
   const secondaryPosts = leadPost
@@ -217,6 +231,24 @@ export default async function HomePage({
         </div>
       </section>
 
+      {/* Personal whoami (Ben Kimim) Block directly above Compact Now Strip */}
+      <WhoamiSection
+        avatarPath={siteConfig.avatar.path}
+        tooltip={
+          locale === 'tr'
+            ? siteConfig.avatar.tooltipTr
+            : siteConfig.avatar.tooltipEn
+        }
+        copy={dict.whoami}
+      />
+
+      {/* Compact Monospace "Şu An" Strip */}
+      <CompactNowStrip
+        locale={locale}
+        config={siteConfig}
+        labels={dict.now.compactNow}
+      />
+
       {/* ACT 01 // — Profile & Engineering Focus */}
       <section
         id="profile"
@@ -311,6 +343,9 @@ export default async function HomePage({
           </div>
         </div>
       </section>
+
+      {/* FOR FUN // Side Quests & Mod Sandbox */}
+      <SideQuestsSection quests={sideQuests} copy={dict.sideQuests} />
 
       {/* ACT 03 // — Editorial Lead Story + Articles & News Telegraph */}
       <section

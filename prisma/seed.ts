@@ -9,6 +9,11 @@ import {
   getProjectPlaygroundPreset,
 } from '../src/lib/architecture-graphs';
 import {
+  DEFAULT_SIDE_QUESTS,
+  DEFAULT_SITE_CONFIG,
+  DEFAULT_SITE_QUOTES,
+} from '../src/lib/default-site-config';
+import {
   MOCK_CHANGELOGS,
   MOCK_POSTS,
   MOCK_PROJECTS,
@@ -106,6 +111,11 @@ async function main() {
             ? JSON.parse(JSON.stringify(archGraph))
             : null,
           playgroundPreset: preset,
+          whyIBuiltItTr: project.whyIBuiltItTr ?? null,
+          whyIBuiltItEn: project.whyIBuiltItEn ?? null,
+          stickerEnabled: Boolean(project.stickerEnabled),
+          stickerText: project.stickerText ?? null,
+          stickerColor: project.stickerColor ?? 'amber',
           featured: project.featured,
           published: project.published,
           sortOrder: project.sortOrder,
@@ -135,6 +145,11 @@ async function main() {
             ? JSON.parse(JSON.stringify(archGraph))
             : null,
           playgroundPreset: preset,
+          whyIBuiltItTr: project.whyIBuiltItTr ?? null,
+          whyIBuiltItEn: project.whyIBuiltItEn ?? null,
+          stickerEnabled: Boolean(project.stickerEnabled),
+          stickerText: project.stickerText ?? null,
+          stickerColor: project.stickerColor ?? 'amber',
           featured: project.featured,
           published: project.published,
           sortOrder: project.sortOrder,
@@ -270,16 +285,80 @@ async function main() {
       },
     });
 
-    const [projectCount, postCount, changelogCount, siteNowCount] =
+    // Do not overwrite user-customized SiteConfig on repeated seed runs.
+    await prisma.siteConfig.upsert({
+      where: { slug: 'default' },
+      update: {},
+      create: {
+        slug: 'default',
+        copyOverrides: {},
+        showNowWidget: DEFAULT_SITE_CONFIG.showNowWidget,
+        nowLocationTr: DEFAULT_SITE_CONFIG.compactNow.locationTr,
+        nowLocationEn: DEFAULT_SITE_CONFIG.compactNow.locationEn,
+        nowFocusTr: DEFAULT_SITE_CONFIG.compactNow.focusTr,
+        nowFocusEn: DEFAULT_SITE_CONFIG.compactNow.focusEn,
+        nowEnergyTr: DEFAULT_SITE_CONFIG.compactNow.energyTr,
+        nowEnergyEn: DEFAULT_SITE_CONFIG.compactNow.energyEn,
+        nowGameTr: DEFAULT_SITE_CONFIG.compactNow.gameTr,
+        nowGameEn: DEFAULT_SITE_CONFIG.compactNow.gameEn,
+        avatarPath: DEFAULT_SITE_CONFIG.avatar.path,
+        avatarTooltipTr: DEFAULT_SITE_CONFIG.avatar.tooltipTr,
+        avatarTooltipEn: DEFAULT_SITE_CONFIG.avatar.tooltipEn,
+        terminalCommands: JSON.parse(
+          JSON.stringify(DEFAULT_SITE_CONFIG.terminalCommands)
+        ),
+      },
+    });
+
+    const existingQuotes = await prisma.siteQuote.count();
+    if (existingQuotes === 0) {
+      for (const quote of DEFAULT_SITE_QUOTES) {
+        await prisma.siteQuote.create({
+          data: {
+            id: quote.id,
+            textTr: quote.textTr,
+            textEn: quote.textEn,
+            author: quote.author,
+            active: quote.active,
+            sortOrder: quote.sortOrder,
+          },
+        });
+      }
+    }
+
+    for (const quest of DEFAULT_SIDE_QUESTS) {
+      await prisma.sideQuest.upsert({
+        where: { slug: quest.slug },
+        update: {},
+        create: {
+          id: quest.id,
+          slug: quest.slug,
+          titleTr: quest.titleTr,
+          titleEn: quest.titleEn,
+          summaryTr: quest.summaryTr,
+          summaryEn: quest.summaryEn,
+          kind: quest.kind,
+          badge: quest.badge,
+          techStack: quest.techStack,
+          linkUrl: quest.linkUrl,
+          published: quest.published,
+          sortOrder: quest.sortOrder,
+        },
+      });
+    }
+
+    const [projectCount, postCount, changelogCount, siteNowCount, quoteCount, sideQuestCount] =
       await Promise.all([
         prisma.project.count(),
         prisma.post.count(),
         prisma.changelog.count(),
         prisma.siteNow.count(),
+        prisma.siteQuote.count(),
+        prisma.sideQuest.count(),
       ]);
 
     console.log(
-      `SEED_OK projects=${projectCount} posts=${postCount} changelogs=${changelogCount} siteNow=${siteNowCount}`
+      `SEED_OK projects=${projectCount} posts=${postCount} changelogs=${changelogCount} siteNow=${siteNowCount} quotes=${quoteCount} sideQuests=${sideQuestCount}`
     );
   } finally {
     await prisma.$disconnect();

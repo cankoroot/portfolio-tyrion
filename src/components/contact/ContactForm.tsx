@@ -7,7 +7,8 @@ import { sendContactMessage } from '@/actions/contact';
 import { Button } from '@/components/ui/button';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import { Input, Textarea } from '@/components/ui/input';
-import { getDictionary, localizeHref } from '@/lib/i18n';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { localizeHref } from '@/lib/i18n';
 import type { ContactActionState, Locale } from '@/types/content';
 
 const INITIAL_STATE: ContactActionState = {
@@ -19,7 +20,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
     sendContactMessage,
     INITIAL_STATE
   );
-  const dict = getDictionary(locale).contact.form;
+  const dict = useLanguage().dict.contact.form;
   const fieldErrors = state.fieldErrors;
 
   return (

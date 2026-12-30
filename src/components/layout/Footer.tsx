@@ -1,17 +1,25 @@
 import Link from 'next/link';
 import { ArrowUpRight, Mail } from 'lucide-react';
 import { getDictionary, localizeHref } from '@/lib/i18n';
-import { getSiteNow } from '@/lib/repositories';
+import { getQuotes, getSiteNow } from '@/lib/repositories';
 import { SITE_CONFIG } from '@/lib/site-config';
 import { safeExternalUrl } from '@/lib/utils';
-import type { Locale } from '@/types/content';
+import type { Locale, LocalizedQuote } from '@/types/content';
+import { FooterRandomQuote } from './FooterRandomQuote';
 import { FooterShortcutsTrigger } from './FooterShortcutsTrigger';
 import { StatusBar } from './StatusBar';
 
-export async function Footer({ locale }: { locale: Locale }) {
-  const [dict, siteNow] = await Promise.all([
+export async function Footer({
+  locale,
+  quotes: quotesProp,
+}: {
+  locale: Locale;
+  quotes?: LocalizedQuote[];
+}) {
+  const [dict, siteNow, quotes] = await Promise.all([
     Promise.resolve(getDictionary(locale)),
     getSiteNow(),
+    quotesProp ? Promise.resolve(quotesProp) : getQuotes(locale),
   ]);
   const year = new Date().getFullYear();
 
@@ -38,6 +46,12 @@ export async function Footer({ locale }: { locale: Locale }) {
             <p className="mt-4 max-w-md text-sm leading-relaxed text-[#8a8984]">
               {SITE_CONFIG.tagline[locale]}
             </p>
+            <FooterRandomQuote
+              quotes={quotes}
+              refreshLabel={
+                locale === 'tr' ? 'Başka bir not göster' : 'Show another note'
+              }
+            />
             <p className="mt-6 font-mono text-[10px] tracking-[0.12em] text-[#8a8984] uppercase">
               {locale === 'tr'
                 ? 'İZLEME ÇEREZİ YOK · YALNIZCA ZORUNLU SOHBET OTURUM ÇEREZİ · YEREL FONT'

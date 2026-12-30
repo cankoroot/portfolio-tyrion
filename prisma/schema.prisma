@@ -103,6 +103,11 @@ model Project {
   metrics           Json?
   architectureGraph Json?
   playgroundPreset  String?
+  whyIBuiltItTr     String?
+  whyIBuiltItEn     String?
+  stickerEnabled    Boolean         @default(false)
+  stickerText       String?
+  stickerColor      String?
   featured          Boolean         @default(false)
   published      Boolean         @default(false)
   sortOrder      Int             @default(0)
@@ -289,4 +294,61 @@ model SiteNow {
   updatedAt           DateTime @updatedAt @db.Timestamptz
 
   @@map("site_now")
+}
+
+model SiteConfig {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  slug             String   @unique @default("default")
+  copyOverrides    Json?
+  showNowWidget    Boolean  @default(true)
+  nowLocationTr    String   @default("Sakarya / Karasu")
+  nowLocationEn    String   @default("Sakarya / Karasu, TR")
+  nowFocusTr       String   @default("SentinelMQ & DGS hazırlığı")
+  nowFocusEn       String   @default("SentinelMQ & DGS prep")
+  nowEnergyTr      String   @default("Filtre kahve")
+  nowEnergyEn      String   @default("Filter coffee")
+  nowGameTr        String   @default("Project Zomboid / CS2")
+  nowGameEn        String   @default("Project Zomboid / CS2")
+  avatarPath       String?  @default("/avatar.png")
+  avatarTooltipTr  String   @default("Selam! Kahve tazeliyorum, kodlara göz at.")
+  avatarTooltipEn  String   @default("Hey! Refilling coffee — feel free to poke around.")
+  terminalCommands Json?
+  createdAt        DateTime @default(now()) @db.Timestamptz
+  updatedAt        DateTime @updatedAt @db.Timestamptz
+
+  @@map("site_config")
+}
+
+model SiteQuote {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  textTr    String
+  textEn    String
+  author    String?
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@index([active, sortOrder])
+  @@map("site_quotes")
+}
+
+model SideQuest {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  slug      String   @unique
+  titleTr   String
+  titleEn   String
+  summaryTr String
+  summaryEn String
+  kind      String   @default("MOD")
+  badge     String?
+  techStack String[]
+  linkUrl   String?
+  published Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@index([published, sortOrder])
+  @@map("side_quests")
 }

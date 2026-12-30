@@ -10,7 +10,14 @@ import {
   getProjectRelatedChangelogVersions,
   getProjectRelatedPostSlugs,
 } from '@/lib/architecture-graphs';
-import { safeExternalUrl, safeMediaPath } from '@/lib/utils';
+import {
+  DEFAULT_SITE_CONFIG,
+  normalizeSideQuestKind,
+  normalizeStickerColor,
+  sanitizeCopyOverrides,
+  sanitizeTerminalCommands,
+} from '@/lib/default-site-config';
+import { safeAvatarPath, safeExternalUrl, safeMediaPath } from '@/lib/utils';
 import type {
   ArchitectureGraphData,
   ContactMessageInput,
@@ -19,7 +26,10 @@ import type {
   LocalizedPost,
   LocalizedProject,
   LocalizedProjectMetric,
+  LocalizedQuote,
+  LocalizedSideQuest,
   PlaygroundPresetId,
+  SiteConfigData,
   SiteNowData,
   SiteNowStatusMode,
 } from '@/types/content';
@@ -153,6 +163,11 @@ export class PrismaContentRepository implements ContentRepository {
         metrics: true,
         architectureGraph: true,
         playgroundPreset: true,
+        whyIBuiltItTr: true,
+        whyIBuiltItEn: true,
+        stickerEnabled: true,
+        stickerText: true,
+        stickerColor: true,
         featured: true,
         sortOrder: true,
       },
@@ -176,6 +191,13 @@ export class PrismaContentRepository implements ContentRepository {
       year: row.year,
       status: row.status,
       metrics: parseMetrics(row.metrics, locale),
+      whyIBuiltIt:
+        locale === 'tr'
+          ? row.whyIBuiltItTr?.trim() || null
+          : row.whyIBuiltItEn?.trim() || row.whyIBuiltItTr?.trim() || null,
+      stickerEnabled: row.stickerEnabled,
+      stickerText: row.stickerText?.trim() || null,
+      stickerColor: normalizeStickerColor(row.stickerColor),
       featured: row.featured,
       sortOrder: row.sortOrder,
       architectureGraph: parseArchitectureGraph(
@@ -225,6 +247,11 @@ export class PrismaContentRepository implements ContentRepository {
         metrics: true,
         architectureGraph: true,
         playgroundPreset: true,
+        whyIBuiltItTr: true,
+        whyIBuiltItEn: true,
+        stickerEnabled: true,
+        stickerText: true,
+        stickerColor: true,
         featured: true,
         sortOrder: true,
       },
@@ -252,6 +279,13 @@ export class PrismaContentRepository implements ContentRepository {
       year: row.year,
       status: row.status,
       metrics: parseMetrics(row.metrics, locale),
+      whyIBuiltIt:
+        locale === 'tr'
+          ? row.whyIBuiltItTr?.trim() || null
+          : row.whyIBuiltItEn?.trim() || row.whyIBuiltItTr?.trim() || null,
+      stickerEnabled: row.stickerEnabled,
+      stickerText: row.stickerText?.trim() || null,
+      stickerColor: normalizeStickerColor(row.stickerColor),
       featured: row.featured,
       sortOrder: row.sortOrder,
       architectureGraph: parseArchitectureGraph(
@@ -459,6 +493,69 @@ export class PrismaContentRepository implements ContentRepository {
       statusMode: parseStatusMode(row.statusMode),
       updatedAt: row.updatedAt.toISOString(),
     };
+  }
+
+  async getSiteConfig(): Promise<SiteConfigData> {
+    const row = await this.prisma.siteConfig.findUnique({
+      where: { slug: 'default' },
+    });
+    if (!row) {
+      return DEFAULT_SITE_CONFIG;
+    }
+    return {
+      slug: row.slug,
+      copyOverrides: sanitizeCopyOverrides(row.copyOverrides),
+      showNowWidget: row.showNowWidget,
+      compactNow: {
+        locationTr: row.nowLocationTr,
+        locationEn: row.nowLocationEn || row.nowLocationTr,
+        focusTr: row.nowFocusTr,
+        focusEn: row.nowFocusEn || row.nowFocusTr,
+        energyTr: row.nowEnergyTr,
+        energyEn: row.nowEnergyEn || row.nowEnergyTr,
+        gameTr: row.nowGameTr,
+        gameEn: row.nowGameEn || row.nowGameTr,
+      },
+      avatar: {
+        path: safeAvatarPath(row.avatarPath),
+        tooltipTr: row.avatarTooltipTr,
+        tooltipEn: row.avatarTooltipEn || row.avatarTooltipTr,
+      },
+      terminalCommands: sanitizeTerminalCommands(row.terminalCommands),
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  }
+
+  async getQuotes(locale: Locale): Promise<LocalizedQuote[]> {
+    const rows = await this.prisma.siteQuote.findMany({
+      where: { active: true },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      text: locale === 'tr' ? row.textTr : row.textEn.trim() || row.textTr,
+      author: row.author?.trim() || null,
+      sortOrder: row.sortOrder,
+    }));
+  }
+
+  async getSideQuests(locale: Locale): Promise<LocalizedSideQuest[]> {
+    const rows = await this.prisma.sideQuest.findMany({
+      where: { published: true },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      title: locale === 'tr' ? row.titleTr : row.titleEn.trim() || row.titleTr,
+      summary:
+        locale === 'tr' ? row.summaryTr : row.summaryEn.trim() || row.summaryTr,
+      kind: normalizeSideQuestKind(row.kind),
+      badge: row.badge?.trim() || null,
+      techStack: row.techStack,
+      linkUrl: safeExternalUrl(row.linkUrl),
+      sortOrder: row.sortOrder,
+    }));
   }
 
   async createContactMessage(

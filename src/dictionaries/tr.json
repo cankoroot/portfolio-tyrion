@@ -23,15 +23,21 @@
     "eyebrow": "CARBON // 01 — ADANA / SAKARYA, TR",
     "titleLine1": "Sert mimari,",
     "titleLine2": "sıfır gürültü.",
-    "subtitle": "Full-stack web ve mobilde hesaplanabilir mühendislik. Gösterişsiz arayüzler, deterministik veri yolları ve hızlı prototipten üretime ürünler.",
+    "subtitle": "Full-stack kodlar, gece yarısı Docker build'leri, arada bir de tarihi modlar ve oyun sunucuları.",
     "primaryCta": "Projeleri aç",
     "secondaryCta": "İletişim kanalı",
     "availabilityLabel": "Durum",
     "scrollHint": "KAYDIR ↓"
   },
+  "whoami": {
+    "eyebrow": "$ whoami",
+    "badge": "cankoroot",
+    "title": "Ben Kimim?",
+    "body": "Selam, ben Burak (cankoroot). Gece yarısı Docker build'leri, full-stack web projeleri ve self-hosted VPS deneyleriyle uğraşmayı seviyorum. Kod dışında tarih kurcalıyor, oyun sunucularıyla oynuyor ve kendi küçük dijital oyun alanımı büyütüyorum."
+  },
   "about": {
     "eyebrow": "01 / Profil",
-    "title": "Mühendislik yaklaşımı ve deneyim",
+    "title": "Burak Kimdir?",
     "lead": "Bir yazılım ürününün değeri, lansman günündeki görünümünden çok altı ay sonra ne kadar rahat değiştirilebildiğiyle ölçülür.",
     "paragraphs": [
       "Sakarya Uygulamalı Bilimler Üniversitesi Ön-Yüz Yazılım Geliştirme (Ön Lisans, beklenen mezuniyet: Haziran 2027) öğrencisiyim. TypeScript, React / Next.js, Flutter / Dart, Python, PostgreSQL ve RESTful API’ler ile çevik (Agile) süreçlerde MVP’den üretime uçtan uca ürünler geliştiriyorum.",
@@ -133,7 +139,7 @@
   },
   "projects": {
     "eyebrow": "02 // SEÇİLİ İŞLER",
-    "title": "Sistemler ve ürünler",
+    "title": "Neler Kurcaladım?",
     "description": "Üretim baskısı altında doğrulanmış şema kararları, ölçülmüş gecikme metrikleri ve sadeleştirilmiş arayüzler.",
     "viewAll": "Tüm dizin",
     "allFilter": "Tümü",
@@ -176,7 +182,8 @@
       "tradeoff": "ÖDÜNLEŞİM"
     },
     "relatedPosts": "İlgili yazılar",
-    "relatedReleases": "İlgili sürümler"
+    "relatedReleases": "İlgili sürümler",
+    "whyIBuiltItLabel": "Neden yaptım?"
   },
   "blog": {
     "eyebrow": "03 // YAZILAR & TELGRAF",
@@ -227,7 +234,7 @@
   },
   "contact": {
     "eyebrow": "05 / İletişim",
-    "title": "Bir proje veya teknik konu üzerine konuşalım",
+    "title": "Bir Kahve / Proje Konuşalım",
     "description": "Mimari inceleme, ürün geliştirme ya da teknik danışmanlık talepleriniz için formu doldurabilir veya doğrudan e-posta gönderebilirsiniz.",
     "directEmailLabel": "Doğrudan e-posta",
     "locationLabel": "Konum",
@@ -507,7 +514,28 @@
     "openProject": "Projeyi incele",
     "progressLabel": "İlerleme",
     "sourceLabel": "Kaynak",
-    "emptyValue": "Belirtilmedi"
+    "emptyValue": "Belirtilmedi",
+    "compactNow": {
+      "eyebrow": "ŞU AN",
+      "location": "KONUM",
+      "focus": "ODAK",
+      "energy": "ENERJİ",
+      "game": "OYUN / HOBİ"
+    }
+  },
+  "sideQuests": {
+    "eyebrow": "FOR FUN // SIDE QUESTS",
+    "title": "Yan Görevler & Mod Denemeleri",
+    "description": "Ticari işlerden ayrı olarak gece vakti kurcaladığım oyun sunucusu scriptleri, mod sandbox'ları ve küçük deneyler.",
+    "emptyState": "Şimdilik yayınlanmış bir yan görev yok — yeni bir şey bozunca buraya ekleyeceğim.",
+    "openLink": "İncele",
+    "disclaimer": "Bağımsız hobi script ve mod denemeleridir; adı geçen oyun markalarıyla resmi bağlantısı yoktur — AS-IS (olduğu gibi) sunulur.",
+    "kinds": {
+      "GAME_SERVER": "Oyun Sunucusu",
+      "MOD": "Mod",
+      "SCRIPT": "Script",
+      "EXPERIMENT": "Deney"
+    }
   },
   "bookmarks": {
     "save": "Kaydet",

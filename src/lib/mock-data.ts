@@ -3,6 +3,7 @@ import type {
   PostType,
   ProjectCategory,
   ProjectMetric,
+  ProjectStickerColor,
 } from '@/types/content';
 
 export interface MockPostRecord {
@@ -45,6 +46,11 @@ export interface MockProjectRecord {
   year: number;
   status: string;
   metrics: ProjectMetric[];
+  whyIBuiltItTr?: string | null;
+  whyIBuiltItEn?: string | null;
+  stickerEnabled?: boolean;
+  stickerText?: string | null;
+  stickerColor?: ProjectStickerColor;
   featured: boolean;
   published: boolean;
   sortOrder: number;
@@ -150,6 +156,13 @@ const reading = await gemini.generate({ persona, prompt: safePrompt });
       { labelTr: 'AI Persona', labelEn: 'AI Personas', value: '7' },
       { labelTr: 'Arcana Kartı', labelEn: 'Arcana Cards', value: '78' },
     ],
+    whyIBuiltItTr:
+      'İnsanların gerçekten merak edip oynadığı, ama arkada sıkı gizlilik ve kota disiplini olan bir AI ürünü baştan sona denemek istedim.',
+    whyIBuiltItEn:
+      'I wanted to ship an AI product people genuinely have fun exploring while still enforcing strict privacy and quota discipline underneath.',
+    stickerEnabled: true,
+    stickerText: 'v2.4',
+    stickerColor: 'signal',
     featured: true,
     published: true,
     sortOrder: 0,
@@ -213,6 +226,13 @@ Reading pre-rolled one-minute buckets instead of raw event streams lowered p95 d
       { labelTr: 'Günlük Olay', labelEn: 'Daily Events', value: '4.2M' },
       { labelTr: 'Sorgu Azalması', labelEn: 'Query Reduction', value: '-61%' },
     ],
+    whyIBuiltItTr:
+      'Her küçük proje için ayrı bir DevOps yığını kurmak yerine tek PostgreSQL veritabanıyla ne kadar temiz telemetri okunabildiğini görmek istedim.',
+    whyIBuiltItEn:
+      'I wanted to test how clean telemetry dashboards can be on plain PostgreSQL before spinning up a separate analytics cluster.',
+    stickerEnabled: true,
+    stickerText: 'Coffee-fueled',
+    stickerColor: 'amber',
     featured: true,
     published: true,
     sortOrder: 1,
@@ -286,6 +306,13 @@ RETURNING d.*;
       { labelTr: 'İşçi Gecikmesi', labelEn: 'Claim Latency', value: '14 ms' },
       { labelTr: 'Aylık Mesaj', labelEn: 'Monthly Webhooks', value: '1.8M' },
     ],
+    whyIBuiltItTr:
+      'Sırf güvenilir webhook göndermek için gece yarısı RabbitMQ ayakta tutmaktan sıkılıp SKIP LOCKED ile kendi küçük motorumu yazdım.',
+    whyIBuiltItEn:
+      'Got tired of babysitting a separate message broker just for reliable webhooks, so I wrote a tiny ACID relay on SKIP LOCKED.',
+    stickerEnabled: true,
+    stickerText: 'Self-hosted',
+    stickerColor: 'emerald',
     featured: true,
     published: true,
     sortOrder: 2,

@@ -18,6 +18,12 @@ import {
   type MockPostRecord,
   type MockProjectRecord,
 } from '@/lib/mock-data';
+import {
+  DEFAULT_SIDE_QUESTS,
+  DEFAULT_SITE_CONFIG,
+  DEFAULT_SITE_QUOTES,
+  normalizeStickerColor,
+} from '@/lib/default-site-config';
 import { safeExternalUrl, safeMediaPath } from '@/lib/utils';
 import type {
   ContactMessageInput,
@@ -25,6 +31,9 @@ import type {
   LocalizedChangelog,
   LocalizedPost,
   LocalizedProject,
+  LocalizedQuote,
+  LocalizedSideQuest,
+  SiteConfigData,
   SiteNowData,
   SiteNowStatusMode,
 } from '@/types/content';
@@ -59,6 +68,13 @@ function mapProject(
       label: locale === 'tr' ? metric.labelTr : metric.labelEn,
       value: metric.value,
     })),
+    whyIBuiltIt:
+      locale === 'tr'
+        ? record.whyIBuiltItTr?.trim() || null
+        : record.whyIBuiltItEn?.trim() || record.whyIBuiltItTr?.trim() || null,
+    stickerEnabled: Boolean(record.stickerEnabled),
+    stickerText: record.stickerText?.trim() || null,
+    stickerColor: normalizeStickerColor(record.stickerColor),
     featured: record.featured,
     sortOrder: record.sortOrder,
     architectureGraph: getArchitectureGraph(record.slug),
@@ -241,6 +257,38 @@ export class MockContentRepository implements ContentRepository {
       statusMode,
       updatedAt: nowData.updatedAt,
     };
+  }
+
+  async getSiteConfig(): Promise<SiteConfigData> {
+    return DEFAULT_SITE_CONFIG;
+  }
+
+  async getQuotes(locale: Locale): Promise<LocalizedQuote[]> {
+    return DEFAULT_SITE_QUOTES.filter((item) => item.active)
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((item) => ({
+        id: item.id,
+        text: locale === 'tr' ? item.textTr : item.textEn || item.textTr,
+        author: item.author || null,
+        sortOrder: item.sortOrder,
+      }));
+  }
+
+  async getSideQuests(locale: Locale): Promise<LocalizedSideQuest[]> {
+    return DEFAULT_SIDE_QUESTS.filter((item) => item.published)
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((item) => ({
+        id: item.id,
+        slug: item.slug,
+        title: locale === 'tr' ? item.titleTr : item.titleEn || item.titleTr,
+        summary:
+          locale === 'tr' ? item.summaryTr : item.summaryEn || item.summaryTr,
+        kind: item.kind,
+        badge: item.badge,
+        techStack: item.techStack,
+        linkUrl: safeExternalUrl(item.linkUrl),
+        sortOrder: item.sortOrder,
+      }));
   }
 
   async createContactMessage(

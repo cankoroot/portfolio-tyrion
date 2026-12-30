@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { BookmarkButton } from '@/components/ui/BookmarkButton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/input';
-import { getDictionary, localizeHref } from '@/lib/i18n';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { localizeHref } from '@/lib/i18n';
 import { cn, formatDate } from '@/lib/utils';
 import type { Locale, LocalizedPost, PostType } from '@/types/content';
 
@@ -24,7 +25,7 @@ export function BlogArchiveClient({ locale, posts }: BlogArchiveClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const dict = getDictionary(locale).blog;
+  const dict = useLanguage().dict.blog;
 
   const allTags = React.useMemo(() => {
     const tagSet = new Set<string>();

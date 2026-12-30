@@ -17,6 +17,7 @@ import {
 import {
   deleteChangelogAction,
   saveChangelogAction,
+  saveCompactNowAction,
   saveSiteNowAction,
 } from '@/actions/admin';
 import { Badge } from '@/components/ui/badge';
@@ -28,6 +29,18 @@ import { formatDate } from '@/lib/utils';
 import type { ChangelogType, SiteNowStatusMode } from '@/types/content';
 import { AdminConfirmDialog } from './AdminConfirmDialog';
 import { AdminToast, type AdminToastState } from './AdminToast';
+
+export interface AdminCompactNowRow {
+  showNowWidget: boolean;
+  nowLocationTr: string;
+  nowLocationEn: string;
+  nowFocusTr: string;
+  nowFocusEn: string;
+  nowEnergyTr: string;
+  nowEnergyEn: string;
+  nowGameTr: string;
+  nowGameEn: string;
+}
 
 export interface AdminSiteNowRow {
   activeProjectTr: string;
@@ -116,12 +129,17 @@ function FieldHint({ children }: { children: React.ReactNode }) {
 }
 
 export function AdminChangelogClient({
+  initialCompactNow,
   initialSiteNow,
   initialChangelogs,
 }: {
+  initialCompactNow: AdminCompactNowRow;
   initialSiteNow: AdminSiteNowRow;
   initialChangelogs: AdminChangelogRow[];
 }) {
+  const [compactNow, setCompactNow] = React.useState(initialCompactNow);
+  const [savingCompact, setSavingCompact] = React.useState(false);
+
   const [siteNow, setSiteNow] = React.useState(initialSiteNow);
   const [savingNow, setSavingNow] = React.useState(false);
 
@@ -133,6 +151,29 @@ export function AdminChangelogClient({
     React.useState<AdminChangelogRow | null>(null);
   const [deleting, setDeleting] = React.useState(false);
   const [toast, setToast] = React.useState<AdminToastState | null>(null);
+
+  const handleSaveCompactNow = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingCompact(true);
+    try {
+      const res = await saveCompactNowAction(compactNow);
+      if (!res.ok) {
+        setToast({
+          kind: 'err',
+          text: res.error ?? 'Kompakt Şu An şeridi kaydedilemedi.',
+        });
+        return;
+      }
+      setToast({
+        kind: 'ok',
+        text: 'Kompakt Şu An şeridi kaydedildi ve sitede güncellendi.',
+      });
+    } catch {
+      setToast({ kind: 'err', text: 'Kompakt Şu An şeridi kaydedilemedi.' });
+    } finally {
+      setSavingCompact(false);
+    }
+  };
 
   const handleSaveNow = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -299,15 +340,206 @@ export function AdminChangelogClient({
 
   return (
     <div className="space-y-10">
+      {/* 0. Compact Hero-Bottom "Now / Status" Strip */}
+      <section className="space-y-5">
+        <header className="border-b border-[#f0ede6]/12 pb-5">
+          <p className="font-mono text-[10px] tracking-[0.16em] text-[#ff4d00] uppercase">
+            {'DURUM / NOW // HERO ALTI ŞERİDİ'}
+          </p>
+          <h1 className="font-display mt-1 text-2xl font-semibold text-[#f0ede6] sm:text-3xl">
+            Kompakt “Şu An” Şeridi
+          </h1>
+          <p className="mt-1 text-xs text-[#8a8984]">
+            Ana sayfada Hero bölümünün hemen altında tek şerit halinde görünen
+            canlı durum bilgisini düzenleyin veya tamamen gizleyin.
+          </p>
+        </header>
+
+        <form onSubmit={handleSaveCompactNow}>
+          <HardwareModule tone="chassis" className="space-y-5 p-6">
+            <label className="inline-flex cursor-pointer items-center gap-2.5 font-mono text-xs text-[#f0ede6]">
+              <input
+                type="checkbox"
+                checked={compactNow.showNowWidget}
+                onChange={(e) =>
+                  setCompactNow({
+                    ...compactNow,
+                    showNowWidget: e.target.checked,
+                  })
+                }
+                className="h-4 w-4 accent-[#ff4d00]"
+              />
+              <span>
+                Hero altında kompakt “Şu An” şeridini göster{' '}
+                <code className="text-[#8a8984]">(showNowWidget)</code>
+              </span>
+            </label>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="compact-location-tr"
+                  className="font-mono text-[11px] font-medium text-[#f0ede6] uppercase"
+                >
+                  Konum (TR) *
+                </label>
+                <Input
+                  id="compact-location-tr"
+                  required
+                  maxLength={120}
+                  value={compactNow.nowLocationTr}
+                  onChange={(e) =>
+                    setCompactNow({
+                      ...compactNow,
+                      nowLocationTr: e.target.value,
+                    })
+                  }
+                  placeholder="Sakarya / Karasu"
+                />
+                <FieldHint>
+                  Yalnızca il/ilçe girin; açık adres veya anlık konum
+                  paylaşmayın.
+                </FieldHint>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="compact-focus-tr"
+                  className="font-mono text-[11px] font-medium text-[#f0ede6] uppercase"
+                >
+                  Aktif Odak / Çalışılan Şey (TR) *
+                </label>
+                <Input
+                  id="compact-focus-tr"
+                  required
+                  maxLength={120}
+                  value={compactNow.nowFocusTr}
+                  onChange={(e) =>
+                    setCompactNow({ ...compactNow, nowFocusTr: e.target.value })
+                  }
+                  placeholder="SentinelMQ & DGS hazırlığı"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="compact-energy-tr"
+                  className="font-mono text-[11px] font-medium text-[#f0ede6] uppercase"
+                >
+                  Enerji Kaynağı (TR) *
+                </label>
+                <Input
+                  id="compact-energy-tr"
+                  required
+                  maxLength={120}
+                  value={compactNow.nowEnergyTr}
+                  onChange={(e) =>
+                    setCompactNow({
+                      ...compactNow,
+                      nowEnergyTr: e.target.value,
+                    })
+                  }
+                  placeholder="Filtre kahve"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="compact-game-tr"
+                  className="font-mono text-[11px] font-medium text-[#f0ede6] uppercase"
+                >
+                  Son Oynanan Oyun / Hobi (TR) *
+                </label>
+                <Input
+                  id="compact-game-tr"
+                  required
+                  maxLength={120}
+                  value={compactNow.nowGameTr}
+                  onChange={(e) =>
+                    setCompactNow({ ...compactNow, nowGameTr: e.target.value })
+                  }
+                  placeholder="Project Zomboid / CS2"
+                />
+              </div>
+            </div>
+
+            <details className="rounded-[2px] border border-[#f0ede6]/12 bg-[#0a0b0c]/70">
+              <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2 font-mono text-[10px] tracking-[0.12em] text-[#8a8984] uppercase hover:text-[#f0ede6]">
+                <span>İngilizce (EN) Alanlar (boşsa TR kullanılır)</span>
+                <ChevronDown className="h-3.5 w-3.5" />
+              </summary>
+              <div className="grid gap-3 border-t border-[#f0ede6]/10 p-4 sm:grid-cols-2">
+                <Input
+                  aria-label="Location EN"
+                  maxLength={120}
+                  value={compactNow.nowLocationEn}
+                  onChange={(e) =>
+                    setCompactNow({
+                      ...compactNow,
+                      nowLocationEn: e.target.value,
+                    })
+                  }
+                  placeholder="Location (EN, optional)"
+                />
+                <Input
+                  aria-label="Focus EN"
+                  maxLength={120}
+                  value={compactNow.nowFocusEn}
+                  onChange={(e) =>
+                    setCompactNow({ ...compactNow, nowFocusEn: e.target.value })
+                  }
+                  placeholder="Active focus (EN, optional)"
+                />
+                <Input
+                  aria-label="Energy EN"
+                  maxLength={120}
+                  value={compactNow.nowEnergyEn}
+                  onChange={(e) =>
+                    setCompactNow({
+                      ...compactNow,
+                      nowEnergyEn: e.target.value,
+                    })
+                  }
+                  placeholder="Fuel / energy (EN, optional)"
+                />
+                <Input
+                  aria-label="Game EN"
+                  maxLength={120}
+                  value={compactNow.nowGameEn}
+                  onChange={(e) =>
+                    setCompactNow({ ...compactNow, nowGameEn: e.target.value })
+                  }
+                  placeholder="Last played game (EN, optional)"
+                />
+              </div>
+            </details>
+
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                disabled={savingCompact}
+              >
+                {savingCompact ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : null}
+                <span>Şeridi Kaydet</span>
+              </Button>
+            </div>
+          </HardwareModule>
+        </form>
+      </section>
+
       {/* 1. Now — 3 Simple Cards */}
       <section className="space-y-5">
         <header className="border-b border-[#f0ede6]/12 pb-5">
           <p className="font-mono text-[10px] tracking-[0.16em] text-[#ff4d00] uppercase">
             {'İÇERİK // NOW & GÜNLÜK'}
           </p>
-          <h1 className="font-display mt-1 text-2xl font-semibold text-[#f0ede6] sm:text-3xl">
+          <h2 className="font-display mt-1 text-2xl font-semibold text-[#f0ede6]">
             Şu An (Now) Kartları
-          </h1>
+          </h2>
           <p className="mt-1 text-xs text-[#8a8984]">
             Ana sayfa ve /gunluk ekranında 3 sade kart halinde görünen güncel
             okuma, film ve dil bilgilerinizi düzenleyin.

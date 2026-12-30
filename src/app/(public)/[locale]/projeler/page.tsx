@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ProjectArchiveClient } from '@/components/projects/ProjectArchiveClient';
 import { SectionHeader } from '@/components/ui/section-header';
-import { getDictionary, isValidLocale } from '@/lib/i18n';
-import { getProjects } from '@/lib/repositories';
+import { isValidLocale, mergeDictionary } from '@/lib/i18n';
+import { getProjects, getSiteConfig } from '@/lib/repositories';
 import { buildPageMetadata } from '@/lib/seo';
 
 export async function generateMetadata({
@@ -14,7 +14,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   if (!isValidLocale(locale)) return {};
-  const dict = getDictionary(locale).projects;
+  const siteConfig = await getSiteConfig();
+  const dict = mergeDictionary(locale, siteConfig.copyOverrides).projects;
   return buildPageMetadata({
     locale,
     path: '/projeler',
@@ -33,8 +34,11 @@ export default async function ProjectsPage({
     notFound();
   }
 
-  const dict = getDictionary(locale).projects;
-  const projects = await getProjects(locale);
+  const [projects, siteConfig] = await Promise.all([
+    getProjects(locale),
+    getSiteConfig(),
+  ]);
+  const dict = mergeDictionary(locale, siteConfig.copyOverrides).projects;
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-28 pt-28 sm:px-6 sm:pt-32 lg:px-8">

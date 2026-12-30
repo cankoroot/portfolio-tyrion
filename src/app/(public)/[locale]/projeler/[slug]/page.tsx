@@ -8,18 +8,20 @@ import { ArchitectureDiagram } from '@/components/lab/ArchitectureDiagram';
 import { InteractivePlayground } from '@/components/lab/InteractivePlayground';
 import { ProjectAdrSection } from '@/components/projects/ProjectAdrSection';
 import { ProjectCoverLightbox } from '@/components/projects/ProjectCoverLightbox';
+import { ProjectSticker } from '@/components/projects/ProjectSticker';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { Badge } from '@/components/ui/badge';
 import { BookmarkButton } from '@/components/ui/BookmarkButton';
 import { Button } from '@/components/ui/button';
 import { HardwareModule } from '@/components/ui/hardware-module';
-import { getDictionary, isValidLocale, LOCALES, localizeHref } from '@/lib/i18n';
+import { isValidLocale, LOCALES, localizeHref, mergeDictionary } from '@/lib/i18n';
 import { renderMarkdown } from '@/lib/markdown';
 import {
   getChangelogs,
   getPosts,
   getProjectBySlug,
   getProjects,
+  getSiteConfig,
 } from '@/lib/repositories';
 import { buildPageMetadata } from '@/lib/seo';
 import { SITE_CONFIG } from '@/lib/site-config';
@@ -70,7 +72,8 @@ export default async function ProjectDetailPage({
     notFound();
   }
 
-  const dict = getDictionary(locale);
+  const siteConfig = await getSiteConfig();
+  const dict = mergeDictionary(locale, siteConfig.copyOverrides);
   const liveUrl = safeExternalUrl(project.liveUrl);
   const githubUrl = safeExternalUrl(project.githubUrl);
   const coverImage = safeMediaPath(project.coverImage);
@@ -135,6 +138,12 @@ export default async function ProjectDetailPage({
           <span className="text-[#f0ede6]">
             {dict.projects.statusLabel}: {project.status}
           </span>
+          {project.stickerEnabled && project.stickerText ? (
+            <ProjectSticker
+              text={project.stickerText}
+              color={project.stickerColor}
+            />
+          ) : null}
         </div>
 
         <KineticHeading
@@ -147,6 +156,17 @@ export default async function ProjectDetailPage({
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#8a8984] sm:text-lg">
           {project.tagline}
         </p>
+
+        {project.whyIBuiltIt ? (
+          <div className="mt-6 max-w-2xl border-l-2 border-[#ff4d00] bg-[#121316]/75 px-4 py-3">
+            <p className="font-mono text-[10px] font-semibold tracking-[0.16em] text-[#ff4d00] uppercase">
+              {`// ${dict.projects.whyIBuiltItLabel}`}
+            </p>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#f0ede6]/90">
+              {project.whyIBuiltIt}
+            </p>
+          </div>
+        ) : null}
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
           {liveUrl ? (

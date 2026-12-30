@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { getDictionary } from '@/lib/i18n';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { cn, formatDate } from '@/lib/utils';
 import type { ChangelogType, Locale, LocalizedChangelog } from '@/types/content';
 
@@ -27,7 +27,7 @@ export function ChangelogTimelineClient({
   const [selected, setSelected] = React.useState<ChangelogType | 'ALL'>('ALL');
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({});
   const [activeId, setActiveId] = React.useState<string>(entries[0]?.id ?? '');
-  const dict = getDictionary(locale).changelog;
+  const dict = useLanguage().dict.changelog;
 
   const filtered = React.useMemo(() => {
     if (selected === 'ALL') {

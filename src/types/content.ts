@@ -72,6 +72,8 @@ export interface LocalizedProjectMetric {
   value: string;
 }
 
+export type ProjectStickerColor = 'signal' | 'amber' | 'bone' | 'emerald';
+
 export interface LocalizedProject {
   id: string;
   slug: string;
@@ -88,6 +90,10 @@ export interface LocalizedProject {
   year: number;
   status: string;
   metrics: LocalizedProjectMetric[];
+  whyIBuiltIt: string | null;
+  stickerEnabled: boolean;
+  stickerText: string | null;
+  stickerColor: ProjectStickerColor;
   featured: boolean;
   sortOrder: number;
   architectureGraph?: ArchitectureGraphData;
@@ -215,4 +221,93 @@ export interface SiteNowData {
   };
   statusMode: SiteNowStatusMode;
   updatedAt: string;
+}
+
+export type CopyOverrideKey =
+  | 'hero.eyebrow'
+  | 'hero.titleLine1'
+  | 'hero.titleLine2'
+  | 'hero.subtitle'
+  | 'hero.primaryCta'
+  | 'hero.secondaryCta'
+  | 'hero.scrollHint'
+  | 'whoami.title'
+  | 'whoami.body'
+  | 'about.title'
+  | 'about.lead'
+  | 'projects.title'
+  | 'projects.description'
+  | 'projects.viewAll'
+  | 'projects.emptyState'
+  | 'blog.title'
+  | 'blog.description'
+  | 'blog.viewAll'
+  | 'blog.emptyState'
+  | 'changelog.title'
+  | 'changelog.description'
+  | 'changelog.viewAll'
+  | 'changelog.emptyState'
+  | 'contact.title'
+  | 'contact.description'
+  | 'contact.form.submitIdle'
+  | 'sideQuests.title'
+  | 'sideQuests.description'
+  | 'sideQuests.emptyState';
+
+export interface CopyOverrides {
+  tr?: Partial<Record<CopyOverrideKey, string>>;
+  en?: Partial<Record<CopyOverrideKey, string>>;
+}
+
+export interface TerminalCustomCommand {
+  command: string;
+  descriptionTr: string;
+  descriptionEn: string;
+  responseTr: string;
+  responseEn: string;
+  enabled: boolean;
+}
+
+export interface SiteConfigData {
+  slug: string;
+  copyOverrides: CopyOverrides;
+  showNowWidget: boolean;
+  compactNow: {
+    locationTr: string;
+    locationEn: string;
+    focusTr: string;
+    focusEn: string;
+    energyTr: string;
+    energyEn: string;
+    gameTr: string;
+    gameEn: string;
+  };
+  avatar: {
+    path: string | null;
+    tooltipTr: string;
+    tooltipEn: string;
+  };
+  terminalCommands: TerminalCustomCommand[];
+  updatedAt: string;
+}
+
+export interface LocalizedQuote {
+  id: string;
+  text: string;
+  author: string | null;
+  sortOrder: number;
+}
+
+export type SideQuestKind = 'GAME_SERVER' | 'MOD' | 'SCRIPT' | 'EXPERIMENT';
+
+export interface LocalizedSideQuest {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  kind: SideQuestKind;
+  badge: string | null;
+  techStack: string[];
+  linkUrl: string | null;
+  sortOrder: number;
 }

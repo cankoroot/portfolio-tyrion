@@ -23,8 +23,13 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import { Input, Textarea } from '@/components/ui/input';
+import { ProjectSticker } from '@/components/projects/ProjectSticker';
 import { cn } from '@/lib/utils';
-import type { PlaygroundPresetId, ProjectCategory } from '@/types/content';
+import type {
+  PlaygroundPresetId,
+  ProjectCategory,
+  ProjectStickerColor,
+} from '@/types/content';
 import { AdminConfirmDialog } from './AdminConfirmDialog';
 import { AdminToast, type AdminToastState } from './AdminToast';
 
@@ -62,6 +67,11 @@ export interface AdminProjectRow {
   status: string;
   architectureGraph: unknown;
   playgroundPreset: string | null;
+  whyIBuiltItTr: string | null;
+  whyIBuiltItEn: string | null;
+  stickerEnabled: boolean;
+  stickerText: string | null;
+  stickerColor: ProjectStickerColor;
   featured: boolean;
   published: boolean;
   sortOrder: number;
@@ -87,6 +97,13 @@ const PRESETS: Array<{ value: PlaygroundPresetId | ''; label: string }> = [
   { value: 'motion', label: 'Motion Spring' },
 ];
 
+const STICKER_COLORS: Array<{ value: ProjectStickerColor; label: string; swatch: string }> = [
+  { value: 'signal', label: 'Signal', swatch: 'bg-[#ff4d00]' },
+  { value: 'amber', label: 'Amber', swatch: 'bg-[#ffd400]' },
+  { value: 'bone', label: 'Bone', swatch: 'bg-[#f0ede6]' },
+  { value: 'emerald', label: 'Emerald', swatch: 'bg-[#22c55e]' },
+];
+
 interface FormState {
   id?: string;
   slug: string;
@@ -109,6 +126,11 @@ interface FormState {
   status: string;
   architectureGraph: string;
   playgroundPreset: PlaygroundPresetId | '';
+  whyIBuiltItTr: string;
+  whyIBuiltItEn: string;
+  stickerEnabled: boolean;
+  stickerText: string;
+  stickerColor: ProjectStickerColor;
   featured: boolean;
   published: boolean;
   sortOrder: number;
@@ -152,6 +174,11 @@ function emptyForm(): FormState {
     status: 'Production',
     architectureGraph: '',
     playgroundPreset: '',
+    whyIBuiltItTr: '',
+    whyIBuiltItEn: '',
+    stickerEnabled: false,
+    stickerText: '',
+    stickerColor: 'amber',
     featured: false,
     published: true,
     sortOrder: 0,
@@ -195,6 +222,11 @@ function rowToForm(row: AdminProjectRow): FormState {
       ? JSON.stringify(row.architectureGraph, null, 2)
       : '',
     playgroundPreset: validPreset,
+    whyIBuiltItTr: row.whyIBuiltItTr ?? '',
+    whyIBuiltItEn: row.whyIBuiltItEn ?? '',
+    stickerEnabled: row.stickerEnabled,
+    stickerText: row.stickerText ?? '',
+    stickerColor: row.stickerColor,
     featured: row.featured,
     published: row.published,
     sortOrder: row.sortOrder,
@@ -298,6 +330,11 @@ export function AdminProjectsClient({
       status: form.status,
       architectureGraph: form.architectureGraph.trim() || null,
       playgroundPreset: form.playgroundPreset || null,
+      whyIBuiltItTr: form.whyIBuiltItTr.trim() || null,
+      whyIBuiltItEn: form.whyIBuiltItEn.trim() || null,
+      stickerEnabled: form.stickerEnabled,
+      stickerText: form.stickerText.trim() || null,
+      stickerColor: form.stickerColor,
       featured: form.featured,
       published: form.published,
       sortOrder: Number(form.sortOrder),
@@ -338,6 +375,13 @@ export function AdminProjectsClient({
           ? JSON.parse(payload.architectureGraph)
           : null,
         playgroundPreset: payload.playgroundPreset,
+        whyIBuiltItTr: payload.whyIBuiltItTr,
+        whyIBuiltItEn: payload.whyIBuiltItTr
+          ? payload.whyIBuiltItEn || payload.whyIBuiltItTr
+          : payload.whyIBuiltItEn,
+        stickerEnabled: payload.stickerEnabled,
+        stickerText: payload.stickerText,
+        stickerColor: payload.stickerColor,
         featured: payload.featured,
         published: payload.published,
         sortOrder: payload.sortOrder,
@@ -662,6 +706,85 @@ export function AdminProjectsClient({
                 </FieldHint>
               </div>
 
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="proj-why-tr"
+                  className="font-mono text-[11px] font-medium text-[#f0ede6] uppercase"
+                >
+                  Neden Yaptım? (Samimi Günlük Notu — Opsiyonel)
+                </label>
+                <Textarea
+                  id="proj-why-tr"
+                  rows={2}
+                  maxLength={600}
+                  value={form.whyIBuiltItTr}
+                  onChange={(e) =>
+                    setForm({ ...form, whyIBuiltItTr: e.target.value })
+                  }
+                  placeholder="Örn: Gece yarısı RabbitMQ ayakta tutmaktan sıkılıp kendi küçük kuyruğumu yazdım."
+                />
+                <FieldHint>
+                  Doluysa proje kartı ve detay sayfasında kişisel not olarak
+                  gösterilir; boş bırakırsanız gizlenir.
+                </FieldHint>
+              </div>
+
+              <div className="space-y-3 rounded-[2px] border border-[#f0ede6]/12 bg-[#0a0b0c]/60 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="inline-flex cursor-pointer items-center gap-2 font-mono text-[11px] font-medium text-[#f0ede6] uppercase">
+                    <input
+                      type="checkbox"
+                      checked={form.stickerEnabled}
+                      onChange={(e) =>
+                        setForm({ ...form, stickerEnabled: e.target.checked })
+                      }
+                      className="h-4 w-4 accent-[#ff4d00]"
+                    />
+                    <span>Retro Sticker Etiketi Göster</span>
+                  </label>
+                  {form.stickerEnabled && form.stickerText.trim() ? (
+                    <ProjectSticker
+                      text={form.stickerText.trim()}
+                      color={form.stickerColor}
+                    />
+                  ) : null}
+                </div>
+
+                {form.stickerEnabled ? (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Input
+                      aria-label="Sticker metni"
+                      maxLength={32}
+                      value={form.stickerText}
+                      onChange={(e) =>
+                        setForm({ ...form, stickerText: e.target.value })
+                      }
+                      placeholder="v2.4 / WIP / Self-hosted / Coffee-fueled"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      {STICKER_COLORS.map((item) => (
+                        <button
+                          key={item.value}
+                          type="button"
+                          onClick={() =>
+                            setForm({ ...form, stickerColor: item.value })
+                          }
+                          className={cn(
+                            'inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1.5 font-mono text-[10px] uppercase transition-colors',
+                            form.stickerColor === item.value
+                              ? 'border-[#ff4d00] bg-[#181a1f] text-[#f0ede6]'
+                              : 'border-[#f0ede6]/14 bg-[#121316] text-[#8a8984] hover:text-[#f0ede6]'
+                          )}
+                        >
+                          <span className={cn('h-2.5 w-2.5 rounded-[1px]', item.swatch)} />
+                          <span>{item.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
               <div className="flex flex-wrap items-center gap-6 border-t border-[#f0ede6]/10 pt-4">
                 <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#f0ede6]">
                   <input
@@ -907,6 +1030,16 @@ export function AdminProjectsClient({
                       setForm({ ...form, summaryEn: e.target.value })
                     }
                     placeholder="English summary (optional)"
+                  />
+                  <Textarea
+                    aria-label="İngilizce neden yaptım notu"
+                    rows={2}
+                    maxLength={600}
+                    value={form.whyIBuiltItEn}
+                    onChange={(e) =>
+                      setForm({ ...form, whyIBuiltItEn: e.target.value })
+                    }
+                    placeholder="Why I built it (English, optional)"
                   />
                   <Textarea
                     aria-label="İngilizce öne çıkan maddeler"

@@ -1,6 +1,11 @@
 import { z } from 'zod';
+import {
+  COPY_OVERRIDE_KEYS,
+  RESERVED_TERMINAL_COMMAND_SET,
+} from '@/lib/default-site-config';
 import { getDictionary } from '@/lib/i18n';
-import type { ContactFieldErrors, Locale } from '@/types/content';
+import { safeAvatarPath } from '@/lib/utils';
+import type { ContactFieldErrors, CopyOverrideKey, Locale } from '@/types/content';
 
 const SINGLE_LINE_CONTROL_PATTERN = /[\u0000-\u001f\u007f]/;
 const MULTILINE_CONTROL_PATTERN = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
@@ -417,6 +422,45 @@ export const adminProjectSchema = z.object({
     .optional()
     .nullable(),
   playgroundPreset: optionalPlaygroundPresetSchema,
+  whyIBuiltItTr: z
+    .string()
+    .transform((value) => value.replace(/\r\n?/g, '\n').trim())
+    .refine((value) => value.length <= 600, {
+      message: 'Neden yaptım notu en fazla 600 karakter olabilir.',
+    })
+    .refine((value) => !MULTILINE_CONTROL_PATTERN.test(value), {
+      message: 'Geçersiz kontrol karakteri içeriyor.',
+    })
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  whyIBuiltItEn: z
+    .string()
+    .transform((value) => value.replace(/\r\n?/g, '\n').trim())
+    .refine((value) => value.length <= 600, {
+      message: 'English "why I built it" note must be 600 characters or fewer.',
+    })
+    .refine((value) => !MULTILINE_CONTROL_PATTERN.test(value), {
+      message: 'Invalid control characters.',
+    })
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  stickerEnabled: z.boolean().default(false),
+  stickerText: z
+    .string()
+    .trim()
+    .max(32, 'Sticker metni en fazla 32 karakter olabilir.')
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Geçersiz kontrol karakteri içeriyor.',
+    })
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  stickerColor: z
+    .enum(['signal', 'amber', 'bone', 'emerald'])
+    .optional()
+    .default('amber'),
   featured: z.boolean().default(false),
   published: z.boolean().default(false),
   sortOrder: z.number().int().min(0).max(10000).default(0),
@@ -481,6 +525,259 @@ export const adminChangelogSchema = z.object({
   releasedAt: z.string().datetime(),
 });
 
+const optionalAvatarPathSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((val) => val === '' || safeAvatarPath(val) !== null, {
+    message:
+      'Avatar /avatar/*, /projects/* yerel görsel veya güvenli https:// raster URL olmalıdır (.svg ve yerel ağ adresleri engellenir).',
+  })
+  .optional()
+  .nullable()
+  .transform((val) => (val && val.length > 0 ? val : null));
+
+const overrideFieldSchema = z
+  .string()
+  .transform((value) => value.trim())
+  .refine((value) => value.length <= 400, {
+    message: 'Metin alanı en fazla 400 karakter olabilir.',
+  })
+  .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+    message: 'Geçersiz kontrol karakteri içeriyor.',
+  })
+  .optional();
+
+function buildCopyOverrideBucketSchema() {
+  const shape = {} as Record<CopyOverrideKey, typeof overrideFieldSchema>;
+  for (const key of COPY_OVERRIDE_KEYS) {
+    shape[key] = overrideFieldSchema;
+  }
+  return z.object(shape).partial();
+}
+
+export const copyOverridesSchema = z.object({
+  tr: buildCopyOverrideBucketSchema().optional().default({}),
+  en: buildCopyOverrideBucketSchema().optional().default({}),
+});
+
+export const siteCopyAndAvatarSchema = z.object({
+  copyOverrides: copyOverridesSchema,
+  avatarPath: optionalAvatarPathSchema,
+  avatarTooltipTr: z
+    .string()
+    .trim()
+    .max(160, 'Tooltip en fazla 160 karakter olabilir.')
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Geçersiz kontrol karakteri içeriyor.',
+    })
+    .optional()
+    .default(''),
+  avatarTooltipEn: z
+    .string()
+    .trim()
+    .max(160, 'English tooltip must be 160 characters or fewer.')
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Invalid control characters.',
+    })
+    .optional()
+    .default(''),
+});
+
+const compactNowFieldSchema = z
+  .string()
+  .trim()
+  .max(120, 'Alan en fazla 120 karakter olabilir.')
+  .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+    message: 'Geçersiz kontrol karakteri içeriyor.',
+  });
+
+export const compactNowSchema = z.object({
+  showNowWidget: z.boolean(),
+  nowLocationTr: compactNowFieldSchema.min(1, 'Konum (TR) gerekli.'),
+  nowLocationEn: compactNowFieldSchema.optional().default(''),
+  nowFocusTr: compactNowFieldSchema.min(1, 'Aktif odak (TR) gerekli.'),
+  nowFocusEn: compactNowFieldSchema.optional().default(''),
+  nowEnergyTr: compactNowFieldSchema.min(1, 'Enerji kaynağı (TR) gerekli.'),
+  nowEnergyEn: compactNowFieldSchema.optional().default(''),
+  nowGameTr: compactNowFieldSchema.min(1, 'Oyun / hobi (TR) gerekli.'),
+  nowGameEn: compactNowFieldSchema.optional().default(''),
+});
+
+export const siteQuoteSchema = z.object({
+  id: z.uuid().optional(),
+  textTr: z
+    .string()
+    .trim()
+    .min(4, 'Söz metni en az 4 karakter olmalıdır.')
+    .max(320, 'Söz metni en fazla 320 karakter olabilir.')
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Geçersiz kontrol karakteri içeriyor.',
+    }),
+  textEn: z
+    .string()
+    .trim()
+    .max(320, 'English quote must be 320 characters or fewer.')
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Invalid control characters.',
+    })
+    .optional()
+    .default(''),
+  author: z
+    .string()
+    .trim()
+    .max(100, 'Yazar/kaynak en fazla 100 karakter olabilir.')
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Geçersiz kontrol karakteri içeriyor.',
+    })
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  active: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).max(10000).default(0),
+});
+
+export const terminalCommandItemSchema = z.object({
+  command: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(
+      /^[a-z0-9_-]{1,24}$/,
+      'Komut adı yalnızca küçük harf, rakam, - ve _ içerebilir (1-24).'
+    )
+    .refine((value) => !RESERVED_TERMINAL_COMMAND_SET.has(value), {
+      message: 'Bu sistem komutu ayrılmıştır ve üzerine yazılamaz.',
+    }),
+  descriptionTr: z
+    .string()
+    .trim()
+    .max(80, 'Açıklama en fazla 80 karakter olabilir.')
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Geçersiz kontrol karakteri içeriyor.',
+    })
+    .optional()
+    .default(''),
+  descriptionEn: z
+    .string()
+    .trim()
+    .max(80, 'Description must be 80 characters or fewer.')
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Invalid control characters.',
+    })
+    .optional()
+    .default(''),
+  responseTr: z
+    .string()
+    .transform((value) => value.replace(/\r\n?/g, '\n').trim())
+    .refine((value) => value.length >= 1, {
+      message: 'Türkçe komut yanıtı boş olamaz.',
+    })
+    .refine((value) => value.length <= 1500, {
+      message: 'Komut yanıtı en fazla 1500 karakter olabilir.',
+    })
+    .refine((value) => !MULTILINE_CONTROL_PATTERN.test(value), {
+      message: 'Geçersiz kontrol karakteri içeriyor.',
+    }),
+  responseEn: z
+    .string()
+    .transform((value) => value.replace(/\r\n?/g, '\n').trim())
+    .refine((value) => value.length <= 1500, {
+      message: 'English response must be 1500 characters or fewer.',
+    })
+    .refine((value) => !MULTILINE_CONTROL_PATTERN.test(value), {
+      message: 'Invalid control characters.',
+    })
+    .optional()
+    .default(''),
+  enabled: z.boolean().default(true),
+});
+
+export const terminalCommandsSchema = z
+  .array(terminalCommandItemSchema)
+  .max(20, 'En fazla 20 özel terminal komutu tanımlanabilir.')
+  .refine(
+    (items) => {
+      const seen = new Set<string>();
+      for (const item of items) {
+        if (seen.has(item.command)) return false;
+        seen.add(item.command);
+      }
+      return true;
+    },
+    { message: 'Aynı komut adı birden fazla kez eklenemez.' }
+  );
+
+export const sideQuestSchema = z.object({
+  id: z.uuid().optional(),
+  slug: z.string().trim().min(2).max(120).regex(SLUG_PATTERN),
+  titleTr: z
+    .string()
+    .trim()
+    .min(2, 'Başlık en az 2 karakter olmalıdır.')
+    .max(120, 'Başlık en fazla 120 karakter olabilir.')
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Geçersiz kontrol karakteri içeriyor.',
+    }),
+  titleEn: z
+    .string()
+    .trim()
+    .max(120)
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Invalid control characters.',
+    })
+    .optional()
+    .default(''),
+  summaryTr: z
+    .string()
+    .transform((value) => value.replace(/\r\n?/g, '\n').trim())
+    .refine((value) => value.length >= 6, {
+      message: 'Açıklama en az 6 karakter olmalıdır.',
+    })
+    .refine((value) => value.length <= 500, {
+      message: 'Açıklama en fazla 500 karakter olabilir.',
+    })
+    .refine((value) => !MULTILINE_CONTROL_PATTERN.test(value), {
+      message: 'Geçersiz kontrol karakteri içeriyor.',
+    }),
+  summaryEn: z
+    .string()
+    .transform((value) => value.replace(/\r\n?/g, '\n').trim())
+    .refine((value) => value.length <= 500)
+    .refine((value) => !MULTILINE_CONTROL_PATTERN.test(value), {
+      message: 'Invalid control characters.',
+    })
+    .optional()
+    .default(''),
+  kind: z.enum(['GAME_SERVER', 'MOD', 'SCRIPT', 'EXPERIMENT']).default('MOD'),
+  badge: z
+    .string()
+    .trim()
+    .max(32, 'Rozet en fazla 32 karakter olabilir.')
+    .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+      message: 'Geçersiz kontrol karakteri içeriyor.',
+    })
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  techStack: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1)
+        .max(40)
+        .refine((value) => !SINGLE_LINE_CONTROL_PATTERN.test(value), {
+          message: 'Geçersiz kontrol karakteri içeriyor.',
+        })
+    )
+    .max(12)
+    .default([]),
+  linkUrl: optionalHttpsUrlSchema,
+  published: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).max(10000).default(0),
+});
+
 export type StartChatSessionInput = z.infer<typeof startChatSessionSchema>;
 export type SendChatMessageInput = z.infer<typeof sendChatMessageSchema>;
 export type MarkReadInput = z.infer<typeof markReadSchema>;
@@ -493,3 +790,7 @@ export type SiteNowInput = z.infer<typeof siteNowSchema>;
 export type AdminProjectInput = z.infer<typeof adminProjectSchema>;
 export type AdminPostInput = z.infer<typeof adminPostSchema>;
 export type AdminChangelogInput = z.infer<typeof adminChangelogSchema>;
+export type SiteCopyAndAvatarInput = z.infer<typeof siteCopyAndAvatarSchema>;
+export type CompactNowInput = z.infer<typeof compactNowSchema>;
+export type SiteQuoteInput = z.infer<typeof siteQuoteSchema>;
+export type SideQuestInput = z.infer<typeof sideQuestSchema>;

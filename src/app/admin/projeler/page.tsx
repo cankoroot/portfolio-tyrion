@@ -135,6 +135,17 @@ export default async function AdminProjectsPage() {
     status: row.status,
     architectureGraph: row.architectureGraph,
     playgroundPreset: row.playgroundPreset,
+    whyIBuiltItTr: row.whyIBuiltItTr,
+    whyIBuiltItEn: row.whyIBuiltItEn,
+    stickerEnabled: row.stickerEnabled,
+    stickerText: row.stickerText,
+    stickerColor:
+      row.stickerColor === 'signal' ||
+      row.stickerColor === 'amber' ||
+      row.stickerColor === 'bone' ||
+      row.stickerColor === 'emerald'
+        ? row.stickerColor
+        : 'amber',
     featured: row.featured,
     published: row.published,
     sortOrder: row.sortOrder,
