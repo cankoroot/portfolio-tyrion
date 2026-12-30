@@ -1,7 +1,6 @@
 import { ArrowUpRight, Gamepad2, Info } from 'lucide-react';
 import { Reveal } from '@/components/animations/Reveal';
 import { Badge } from '@/components/ui/badge';
-import { EmptyState } from '@/components/ui/EmptyState';
 import { HardwareModule } from '@/components/ui/hardware-module';
 import type { Dictionary } from '@/lib/i18n';
 import { safeExternalUrl } from '@/lib/utils';
@@ -39,11 +38,21 @@ export function SideQuestsSection({
 
         {quests.length === 0 ? (
           <div className="mt-8">
-            <EmptyState
-              code="SIDEQUESTS // 0"
-              icon={Gamepad2}
-              title={copy.emptyState}
-            />
+            <HardwareModule
+              tone="carbon"
+              className="flex flex-col items-center justify-center px-6 py-12 text-center"
+            >
+              <p className="font-mono text-[10px] tracking-[0.18em] text-[#ff4d00] uppercase">
+                {'SIDEQUESTS // 0'}
+              </p>
+              <Gamepad2
+                className="mt-3 h-5 w-5 text-[#8a8984]"
+                aria-hidden="true"
+              />
+              <h3 className="font-display mt-3 text-base font-semibold text-[#f0ede6]">
+                {copy.emptyState}
+              </h3>
+            </HardwareModule>
           </div>
         ) : (
           <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
